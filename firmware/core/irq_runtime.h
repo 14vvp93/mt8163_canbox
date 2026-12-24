@@ -1,0 +1,53 @@
+#ifndef CB_IRQ_RUNTIME_H
+#define CB_IRQ_RUNTIME_H
+#include "runtime.h"
+#include "irq_rx.h"
+typedef struct {
+ cb_runtime app;
+ cb_irq_rx rx;
+ cb_uart_ring tx;
+ unsigned can_loss,uart_loss;
+} cb_irq_runtime;
+static inline void cb_irq_runtime_tx(cb_irq_runtime *r,const cb_mmio *io,uint32_t base) {
+ if(!(io->read(io->ctx,base+CB_UART_STS)&CB_UART_TXE)) return;
+ uint8_t v;
+ if(cb_uart_ring_pop(&r->tx,&v)) io->write(io->ctx,base+CB_UART_DAT,v);
+ /* Caller owns TXE interrupt enable/disable and wakeup handshake. */
+}
+static inline void cb_irq_runtime_step(cb_irq_runtime *r,const cb_mmio *io,uint32_t base,uint32_t now) {
+ cb_runtime *a=&r->app; a->now=now;
+ unsigned loss=atomic_load(&r->rx.can_dropped)+atomic_load(&r->rx.can_invalid);
+ bool overrun=(io->read(io->ctx,base+CB_CAN_RF0)&16u)!=0;
+ if(overrun) { ++a->can.overruns; io->write(io->ctx,base+CB_CAN_RF0,16u); }
+ if(cb_can_bus_off(io,base)) { a->can.bus_off=true; cb_tx_fault(&a->gate); }
+ cb_can_frame f;
+ if(loss!=r->can_loss || overrun || a->can.bus_off) {
+  r->can_loss=loss;
+  memset(&a->vehicle,0,sizeof a->vehicle);
+  for(unsigned i=0;i<CB_SAMPLE_COUNT;++i) { a->samples.slots[i].valid=false; a->samples.slots[i].dirty=true; }
+  for(unsigned i=0;i<32&&cb_can_ring_pop(&r->rx.can,&f);++i) {}
+ } else {
+  for(unsigned i=0;i<8&&cb_can_ring_pop(&r->rx.can,&f);++i) { ++a->can.frames; cb_runtime_frame(a,&f); }
+ }
+ cb_signal_expire(&a->vehicle.turns,now,CB_TELEMETRY_TTL);
+ cb_signal_expire(&a->vehicle.ignition,now,CB_TELEMETRY_TTL);
+ cb_signal_expire(&a->vehicle.coolant,now,CB_TELEMETRY_TTL);
+ cb_link_expire(&a->link,now);
+ loss=atomic_load(&r->rx.uart_dropped)+atomic_load(&r->rx.uart_fault);
+ uint8_t v;
+ if(loss!=r->uart_loss) {
+  r->uart_loss=loss; a->link.ready=false; ++a->link.faults;
+  a->link.rx.len=0; a->link.rx.discard=1;
+  for(unsigned i=0;i<512&&cb_uart_ring_pop(&r->rx.uart,&v);++i) {}
+ } else {
+  for(unsigned i=0;i<32&&cb_uart_ring_pop(&r->rx.uart,&v);++i)
+   if(cb_link_receive(&a->link,v,now)) cb_telemetry_resync(&a->telemetry,&a->samples);
+ }
+ cb_telemetry_offer(&a->telemetry,&a->samples,now,a->link.ready,cb_link_enqueue,&a->link);
+ for(unsigned i=0;i<32&&a->link.tx.count;++i) {
+  v=a->link.tx.data[a->link.tx.head];
+  if(!cb_uart_ring_push(&r->tx,v)) break;
+  cb_pop(&a->link.tx,&v);
+ }
+}
+#endif
