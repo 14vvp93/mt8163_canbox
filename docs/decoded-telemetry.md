@@ -1,0 +1,3 @@
+# Decoded telemetry
+
+CANbox owns vehicle decoding, physical outputs and display control. Android owns presentation, trip history, engine hours and volume repeat. Packet 0x10 initial schema: seven bytes, validity mask bits 0 turns, 1 ignition, 2 coolant, followed by three signed little-endian 16-bit values in that order. Turns and ignition retain raw enumerations; coolant is degrees Celsius. Invalid values are zero and must not be interpreted without validity. Raw sample packet 0x15 remains available. This commit defines serialization only; scheduling and further signal mappings follow. No physical outputs enabled.
