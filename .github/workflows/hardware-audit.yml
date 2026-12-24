@@ -4,6 +4,7 @@ on:
     paths:
       - 'tools/audit_dump.py'
       - 'tools/audit_memory.py'
+      - 'tools/audit_refs.py'
       - '.github/workflows/hardware-audit.yml'
   workflow_dispatch:
 permissions:
@@ -30,10 +31,15 @@ jobs:
           set -o pipefail
           python3 tools/audit_memory.py /tmp/full-flash.bin | tee memory.txt
           cat memory.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Inspect candidate literal references
+        run: |
+          python3 tools/audit_refs.py disassembly.txt | tee references.txt
+          cat references.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
         with:
           name: hardware-audit
           path: |
+            references.txt
             memory.txt
             audit.txt
             disassembly.txt

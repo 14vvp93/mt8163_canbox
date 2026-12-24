@@ -1,0 +1,3 @@
+# Memory audit results
+
+Hardware audit run 51610799150 passed. Boot literals include 0x20004770 and 0x20004070; application literals include 0x20004904 and values above 0x20008000. None establishes SRAM capacity without instruction-level validation. Peripheral literals 0x40002c00/04/08 are candidates, not confirmed watchdog registers. No aligned 0x5555/0xaaaa/0xcccc halfwords were found. The follow-up audit searches disassembly for PC-relative loads referencing selected literal offsets and prints surrounding instructions. Linear disassembly can misinterpret data and miss code; review is required. No linker or hardware configuration changes.
