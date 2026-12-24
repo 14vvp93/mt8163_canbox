@@ -1,0 +1,3 @@
+# Vehicle state baseline
+
+Master report mappings: 0x265 D0 bits 5 and 6 retained as a two-bit mask; direction labels not assigned here. 0x285 D0 observed 00/40/60 retained as raw enumerations, other values invalidate. 0x420 D0 minus 40 coolant Celsius; 255 rejected conservatively pending sentinel verification. These are prior research mappings, not new bench validation. Minimum length one is sufficient for the accessed byte; expected full frame DLC remains to be qualified. Freshness is caller-configurable and expiration must run periodically. No GPIO outputs or CAN transmission depend on these values. Speed, RPM, doors and climate pending exact byte mapping.
