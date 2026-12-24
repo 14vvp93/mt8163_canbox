@@ -1,6 +1,6 @@
-# Raise CANBOX
+# MT8163 CANBOX
 
-Independent application firmware and Android host for Raise RZ-MZD05, Mazda 3 BK 2007 and MT8163 Android 9. No AutoCan.apk or LSPosed dependency. Preserve original bootloader. Architecture approved 2026-12-24.
+Independent CAN bus adapter firmware and Android host for MT8163 (Android 9). No AutoCan.apk or LSPosed dependency. Preserve the original bootloader.
 
 Target version: 0.0.1 (development, not flashable).
 
