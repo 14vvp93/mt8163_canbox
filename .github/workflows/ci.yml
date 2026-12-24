@@ -13,3 +13,7 @@ jobs:
         run: |
           cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -g -Iprotocol -Ifirmware/core protocol/codec.c tests/core_test.c -o /tmp/core_test
           /tmp/core_test
+      - name: Test board calculations
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Ifirmware/board -Ifirmware/drivers tests/board_test.c -o /tmp/board_test
+          /tmp/board_test

@@ -1,0 +1,3 @@
+# Clock and interrupt baseline
+
+Prior stock disassembly: HSE 24 MHz / 2 * 3, SYSCLK/HCLK 36 MHz, APB1 18 MHz, APB2 36 MHz. HSE failure path is not qualified. CAN 125 kbit/s: BRP 8, BS1 13, BS2 4, SJW 1, BTR 0x003c0007, sample point 77.78%. TIM4 input 36 MHz, PSC 359, ARR 99, nominal 1 ms. USART1 19200 8N1, BRR 1875. UART IRQ 37 and TIM4 IRQ 30 corroborated by stock vector candidates; CAN RX0 IRQ 54 and SCE IRQ 56 remain SDK-based candidates beyond the initial 64-vector audit. Do not assume STM32F1 shared IRQ numbering. No hardware writes or measured frequencies. Source: prior repository hardware clock, UART and IRQ audits. New helpers are pure calculations; production initialization remains gated.
