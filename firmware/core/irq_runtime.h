@@ -7,6 +7,7 @@ typedef struct {
  cb_irq_rx rx;
  cb_uart_ring tx;
  unsigned can_loss,uart_loss;
+ bool reset_pending;
 } cb_irq_runtime;
 static inline void cb_irq_runtime_tx(cb_irq_runtime *r,const cb_mmio *io,uint32_t base) {
  if(!(io->read(io->ctx,base+CB_UART_STS)&CB_UART_TXE)) return;
@@ -33,17 +34,20 @@ static inline void cb_irq_runtime_step(cb_irq_runtime *r,const cb_mmio *io,uint3
  cb_signal_expire(&a->vehicle.turns,now,CB_TELEMETRY_TTL);
  cb_signal_expire(&a->vehicle.ignition,now,CB_TELEMETRY_TTL);
  cb_signal_expire(&a->vehicle.coolant,now,CB_TELEMETRY_TTL);
+ bool was_ready=a->link.ready;
  cb_link_expire(&a->link,now);
+ if(was_ready&&!a->link.ready) r->reset_pending=true;
  loss=atomic_load(&r->rx.uart_dropped)+atomic_load(&r->rx.uart_fault);
  uint8_t v;
  if(loss!=r->uart_loss) {
-  r->uart_loss=loss; a->link.ready=false; ++a->link.faults;
+  r->uart_loss=loss; r->reset_pending=true; a->link.ready=false; ++a->link.faults;
   a->link.rx.len=0; a->link.rx.discard=1;
   for(unsigned i=0;i<512&&cb_uart_ring_pop(&r->rx.uart,&v);++i) {}
- } else {
+ } else if(!r->reset_pending) {
   for(unsigned i=0;i<32&&cb_uart_ring_pop(&r->rx.uart,&v);++i)
    if(cb_link_receive(&a->link,v,now)) cb_telemetry_resync(&a->telemetry,&a->samples);
  }
+ if(r->reset_pending) return;
  cb_telemetry_offer(&a->telemetry,&a->samples,now,a->link.ready,cb_link_enqueue,&a->link);
  for(unsigned i=0;i<32&&a->link.tx.count;++i) {
   v=a->link.tx.data[a->link.tx.head];

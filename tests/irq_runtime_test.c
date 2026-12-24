@@ -1,4 +1,4 @@
-#include "irq_runtime.h"
+#include "uart_irq_control.h"
 #include <assert.h>
 #include <stdio.h>
 static uint32_t rd(void *c,uint32_t a) { (void)c;(void)a;return 0; }
@@ -12,6 +12,9 @@ int main(void) {
  cb_irq_runtime_step(&r,&io,0,2); assert(!r.app.vehicle.turns.valid);
  r.app.link.ready=true; atomic_fetch_add(&r.rx.uart_fault,1);
  cb_irq_runtime_step(&r,&io,0,3); assert(!r.app.link.ready&&r.app.link.rx.discard);
+ assert(r.reset_pending);
+ cb_uart_session_reset(&r);
+ uint8_t delimiter; assert(cb_uart_ring_pop(&r.tx,&delimiter)&&delimiter==0);
  assert(cb_push(&r.app.link.tx,42));
  cb_irq_runtime_step(&r,&io,0,4); uint8_t v;
  assert(cb_uart_ring_pop(&r.tx,&v)&&v==42);

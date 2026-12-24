@@ -15,6 +15,7 @@ static inline void cb_uart_tx_irq(cb_irq_runtime *r,const cb_mmio *io,uint32_t b
 }
 /* Both foreground and UART ISR excluded during reset. A delimiter terminates any partial frame. */
 static inline void cb_uart_session_reset(cb_irq_runtime *r) {
+ r->reset_pending=false;
  r->app.link.ready=false;
  r->app.link.rx.len=0; r->app.link.rx.discard=1;
  r->app.link.tx.head=0; r->app.link.tx.count=0;
