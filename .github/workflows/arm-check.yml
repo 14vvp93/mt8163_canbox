@@ -35,6 +35,8 @@ jobs:
           /tmp/runtime_test
           cc -std=c11 -Wall -Wextra -Werror -pedantic -Ifirmware/board tests/systick_test.c -o /tmp/systick_test
           /tmp/systick_test
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -Ifirmware/board -Ifirmware/drivers tests/cortex_test.c -o /tmp/cortex_test
+          /tmp/cortex_test
       - name: Link startup probe (not flashable)
         run: |
           arm-none-eabi-gcc -std=gnu11 -mcpu=cortex-m4 -mthumb -ffreestanding -fno-builtin -Wall -Wextra -Werror -Os -nostdlib -Wl,--build-id=none -T firmware/board/probe.ld firmware/board/startup.c firmware/board/startup_probe.c -o /tmp/startup.elf
