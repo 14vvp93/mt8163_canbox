@@ -18,3 +18,6 @@ Source: mazda_full_log.csv, operator's sequential stationary audit without manua
 - 420 B1/B2 distance/fuel counters: calibration unresolved.
 
 No raw capture attached to this repository by this commit. No new numerical results asserted. No firmware or CAN TX changes. Keep operator observations separate from measured transitions and independently verified mappings.
+
+## Interior courtesy lighting
+Operator confirms cabin lamp selector was in automatic door mode during door tests. Opening a door turns on cabin lighting; closing it starts delayed extinction. Search for common transitions across door events and delayed falling edges after all doors close. Check 433, 501, 511 and other observed IDs; distinguish multiplexed messages, network wake/sleep and exterior ILL. No interior lamp CAN mapping established by this observation.
