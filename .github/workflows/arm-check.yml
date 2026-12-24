@@ -25,3 +25,5 @@ jobs:
           /tmp/can_init_test
           cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Ifirmware/drivers -Ifirmware/vehicle tests/vehicle_test.c -o /tmp/vehicle_test
           /tmp/vehicle_test
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Ifirmware/drivers -Ifirmware/vehicle tests/samples_test.c -o /tmp/samples_test
+          /tmp/samples_test
