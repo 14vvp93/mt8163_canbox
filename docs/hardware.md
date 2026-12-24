@@ -1,0 +1,3 @@
+# Hardware qualification
+
+Pending: exact MCU identification, flash geometry, SRAM, clock tree, pin mapping, CAN bitrate, UART electrical interface, output polarity, power and sleep behavior. Prior SWD evidence: CPUID 0x410FC241, observed VTOR 0x08002800, 128 KiB full backup. These are observations, not a verified linker map. Reference backup: https://github.com/14vvp93/public_worker/blob/main/canbox/full-flash-128k.bin. Reference research: https://github.com/14vvp93/mt8163_canbus and https://github.com/14vvp93/mt8163_esp32. Binary audit and recovery qualification pending. No flashable build until verified.
