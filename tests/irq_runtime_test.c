@@ -6,8 +6,8 @@ static void wr(void *c,uint32_t a,uint32_t v) { (void)c;(void)a;(void)v; }
 int main(void) {
  cb_irq_runtime r={0}; cb_mmio io={0,rd,wr};
  cb_can_frame f={.id=0x265,.len=2,.data={0x60}};
- assert(cb_can_ring_push(&r.rx.can,f));
- cb_irq_runtime_step(&r,&io,0,1); assert(r.app.vehicle.turns.valid);
+ assert(cb_can_ring_push(&r.rx.can,(cb_can_event){f,0}));
+ cb_irq_runtime_step(&r,&io,0,1); assert(r.app.vehicle.turns.valid&&r.app.vehicle.turns.updated==0);
  atomic_fetch_add(&r.rx.can_dropped,1);
  cb_irq_runtime_step(&r,&io,0,2); assert(!r.app.vehicle.turns.valid);
  r.app.link.ready=true; atomic_fetch_add(&r.rx.uart_fault,1);

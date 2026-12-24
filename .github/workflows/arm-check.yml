@@ -48,6 +48,7 @@ jobs:
           arm-none-eabi-size /tmp/irq_runtime.o
           cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Iprotocol -Ifirmware/drivers -Ifirmware/core -Ifirmware/vehicle -Ifirmware/safety protocol/codec.c tests/uart_irq_control_test.c -o /tmp/uart_irq_control_test
           /tmp/uart_irq_control_test
+          arm-none-eabi-gcc -std=c11 -mcpu=cortex-m4 -mthumb -ffreestanding -Wall -Wextra -Werror -Os -Iprotocol -Ifirmware/drivers -Ifirmware/core -Ifirmware/vehicle -Ifirmware/safety -c firmware/board/irq_control_probe.c -o /tmp/irq_control.o
       - name: Link startup probe (not flashable)
         run: |
           arm-none-eabi-gcc -std=gnu11 -mcpu=cortex-m4 -mthumb -ffreestanding -fno-builtin -Wall -Wextra -Werror -Os -nostdlib -Wl,--build-id=none -T firmware/board/probe.ld firmware/board/startup.c firmware/board/startup_probe.c -o /tmp/startup.elf

@@ -20,15 +20,16 @@ static inline void cb_irq_runtime_step(cb_irq_runtime *r,const cb_mmio *io,uint3
  bool overrun=(io->read(io->ctx,base+CB_CAN_RF0)&16u)!=0;
  if(overrun) { ++a->can.overruns; io->write(io->ctx,base+CB_CAN_RF0,16u); }
  if(cb_can_bus_off(io,base)) { a->can.bus_off=true; cb_tx_fault(&a->gate); }
- cb_can_frame f;
+ cb_can_event f;
  if(loss!=r->can_loss || overrun || a->can.bus_off) {
   r->can_loss=loss;
   memset(&a->vehicle,0,sizeof a->vehicle);
   for(unsigned i=0;i<CB_SAMPLE_COUNT;++i) { a->samples.slots[i].valid=false; a->samples.slots[i].dirty=true; }
   for(unsigned i=0;i<32&&cb_can_ring_pop(&r->rx.can,&f);++i) {}
  } else {
-  for(unsigned i=0;i<8&&cb_can_ring_pop(&r->rx.can,&f);++i) { ++a->can.frames; cb_runtime_frame(a,&f); }
+  for(unsigned i=0;i<8&&cb_can_ring_pop(&r->rx.can,&f);++i) { ++a->can.frames; a->now=f.tick; cb_runtime_frame(a,&f.frame); }
  }
+ a->now=now;
  cb_signal_expire(&a->vehicle.turns,now,CB_TELEMETRY_TTL);
  cb_signal_expire(&a->vehicle.ignition,now,CB_TELEMETRY_TTL);
  cb_signal_expire(&a->vehicle.coolant,now,CB_TELEMETRY_TTL);

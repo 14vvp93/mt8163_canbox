@@ -8,10 +8,10 @@ int main(void) {
  assert(!cb_uart_ring_push(&r.uart,0));
  for(unsigned i=0;i<512;++i) assert(cb_uart_ring_pop(&r.uart,&v)&&v==(uint8_t)i);
  assert(!cb_uart_ring_pop(&r.uart,&v));
- cb_can_frame f={0},g;
- for(unsigned i=0;i<32;++i) { f.id=i; assert(cb_can_ring_push(&r.can,f)); }
+ cb_can_event f={0},g;
+ for(unsigned i=0;i<32;++i) { f.frame.id=i; assert(cb_can_ring_push(&r.can,f)); }
  assert(!cb_can_ring_push(&r.can,f));
- for(unsigned i=0;i<32;++i) assert(cb_can_ring_pop(&r.can,&g)&&g.id==i);
+ for(unsigned i=0;i<32;++i) assert(cb_can_ring_pop(&r.can,&g)&&g.frame.id==i);
  assert(!cb_can_ring_pop(&r.can,&g));
  return 0;
 }

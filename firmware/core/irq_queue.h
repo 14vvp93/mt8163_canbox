@@ -21,7 +21,8 @@ static inline bool name##_pop(name *q,type *v) { \
  *v=q->data[t&((cap)-1)]; \
  atomic_store_explicit(&q->tail,t+1,memory_order_release); return true; \
 }
-CB_SPSC(cb_can_ring,cb_can_frame,32)
+typedef struct { cb_can_frame frame; uint32_t tick; } cb_can_event;
+CB_SPSC(cb_can_ring,cb_can_event,32)
 CB_SPSC(cb_uart_ring,uint8_t,512)
 #undef CB_SPSC
 #endif
