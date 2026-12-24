@@ -1,0 +1,21 @@
+name: ARM compile check
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi
+      - name: Compile only
+        run: |
+          arm-none-eabi-gcc -std=c11 -mcpu=cortex-m4 -mthumb -ffreestanding -Wall -Wextra -Werror -Os -Ifirmware/board -Ifirmware/drivers -c firmware/board/compile_probe.c -o /tmp/board.o
+          arm-none-eabi-gcc -std=c11 -mcpu=cortex-m4 -mthumb -ffreestanding -Wall -Wextra -Werror -Os -Iprotocol -c protocol/codec.c -o /tmp/codec.o
+      - name: Mock driver tests
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Ifirmware/drivers tests/driver_test.c -o /tmp/driver_test
+          /tmp/driver_test
