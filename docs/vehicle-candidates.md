@@ -1,0 +1,3 @@
+# Vehicle candidate decoding
+
+Reference: previous repository android/app/src/main/java/n12/mazda/canbus/BkDecoded.java and docs/research/can/N12_BK_RAW_SIGNALS.md. 0x201: BE16 RPM candidate at B0, speed in centi-km/h at B4, pedal half-percent at B6; 0x8000 unavailable for the words. 0x433: door mask B0 & 0xf8, body flags B3, ambient reference arithmetic. Front-left bit 7 observed; remaining door identity and reverse, handbrake, high beam, A/C and ambient scaling not qualified. Candidate accessors are isolated from runtime outputs and decoded telemetry pending explicit confidence representation. No CAN TX or physical output changes.
