@@ -1,0 +1,32 @@
+name: Hardware audit
+on:
+  push:
+    paths:
+      - 'tools/audit_dump.py'
+      - '.github/workflows/hardware-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Fetch pinned image
+        run: curl --fail --silent --show-error --location --retry 3 https://raw.githubusercontent.com/14vvp93/public_worker/3a5896257a5a8836324d6ab48f8aeec1400f4d91/canbox/full-flash-128k.bin -o /tmp/full-flash.bin
+      - name: Inventory
+        run: |
+          set -o pipefail
+          python3 tools/audit_dump.py /tmp/full-flash.bin | tee audit.txt
+          cat audit.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Disassemble offline
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binutils-arm-none-eabi
+          arm-none-eabi-objdump -D -b binary -m arm -M force-thumb --adjust-vma=0x08000000 /tmp/full-flash.bin > disassembly.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: hardware-audit
+          path: |
+            audit.txt
+            disassembly.txt
