@@ -4,3 +4,6 @@ Full duplex 8N1; start at 19200 baud, qualify faster rates separately. COBS fram
 
 ## Raw sample packet 0x15
 Payload: CAN ID u16 LE, valid u8 (0/1), DLC u8, sample tick u32 LE, DLC data bytes. Invalid samples have DLC zero. This is a distinct raw sample message, not decoded vehicle state. At most one offer per 20 ms, refresh after 500 ms, expire at 2000 ms. Round robin, retry on backpressure without consuming sequence. Resync marks all ten slots dirty. Timing defaults are provisional. Actual UART transport and session negotiation remain pending.
+
+## Initial link session
+Host HELLO 0x01 empty payload; device HELLO response echoes sequence and carries one byte protocol version. Host HEARTBEAT 0x02 empty payload refreshes session; timeout 3000 ms. No command execution yet. HELLO acknowledgement triggers sample resync. Queue capacity 256 bytes; oversized encoded packets are rejected atomically (full 255-byte payload transport remains pending). Polling transport is for bring-up only; single execution context. Pending bytes may drain after timeout.
