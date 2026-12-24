@@ -1,0 +1,31 @@
+#ifndef CB_RUNTIME_H
+#define CB_RUNTIME_H
+#include "can_service.h"
+#include "state.h"
+#include "telemetry.h"
+#include "link.h"
+typedef struct {
+    cb_vehicle vehicle;
+    cb_samples samples;
+    cb_telemetry telemetry;
+    cb_link link;
+    cb_can_stats can;
+    cb_tx_gate gate;
+    uint32_t now;
+} cb_runtime;
+static inline void cb_runtime_frame(void *ctx,const cb_can_frame *f) {
+    cb_runtime *r=ctx;
+    if(cb_samples_observe(&r->samples,f,r->now))
+        cb_vehicle_decode(&r->vehicle,f,r->now);
+}
+static inline void cb_runtime_step(cb_runtime *r,const cb_mmio *io,uint32_t can_base,uint32_t uart_base,uint32_t now) {
+    r->now=now;
+    cb_can_poll(io,can_base,&r->can,&r->gate,cb_runtime_frame,r,8);
+    cb_signal_expire(&r->vehicle.turns,now,CB_TELEMETRY_TTL);
+    cb_signal_expire(&r->vehicle.ignition,now,CB_TELEMETRY_TTL);
+    cb_signal_expire(&r->vehicle.coolant,now,CB_TELEMETRY_TTL);
+    if(cb_link_poll(&r->link,io,uart_base,now,32))
+        cb_telemetry_resync(&r->telemetry,&r->samples);
+    cb_telemetry_offer(&r->telemetry,&r->samples,now,r->link.ready,cb_link_enqueue,&r->link);
+}
+#endif

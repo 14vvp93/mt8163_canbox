@@ -31,3 +31,5 @@ jobs:
           /tmp/telemetry_test
           cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Iprotocol -Ifirmware/drivers -Ifirmware/core protocol/codec.c tests/link_test.c -o /tmp/link_test
           /tmp/link_test
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Iprotocol -Ifirmware/drivers -Ifirmware/vehicle -Ifirmware/core -Ifirmware/safety protocol/codec.c tests/runtime_test.c -o /tmp/runtime_test
+          /tmp/runtime_test

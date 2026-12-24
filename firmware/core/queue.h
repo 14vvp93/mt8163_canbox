@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 /* Single execution context only; ISR sharing requires external synchronization. */
-enum { CB_QUEUE_CAP = 256 };
+enum { CB_QUEUE_CAP = 512 };
 typedef struct { uint8_t data[CB_QUEUE_CAP]; size_t head, count; } cb_queue;
 static inline int cb_push(cb_queue *q, uint8_t b) {
     if (q->count == CB_QUEUE_CAP) return 0;
