@@ -19,3 +19,5 @@ jobs:
         run: |
           cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Ifirmware/drivers tests/driver_test.c -o /tmp/driver_test
           /tmp/driver_test
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Ifirmware/drivers -Ifirmware/safety tests/can_test.c -o /tmp/can_test
+          /tmp/can_test
