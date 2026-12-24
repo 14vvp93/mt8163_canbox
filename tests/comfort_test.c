@@ -1,4 +1,6 @@
-#include "comfort.h"
+#include "trip.h"
+#include "climate.h"
+#include "body.h"
 #include <assert.h>
 int main(void) {
  cb_trip_candidate t;cb_climate_candidate c;uint8_t bits;

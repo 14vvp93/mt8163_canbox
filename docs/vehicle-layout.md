@@ -1,0 +1,1 @@
+Vehicle modules: engine (motion and fuel counter), body (body flags and restraints), climate, trip, state. Ignition remains in state until extracted. This is a source-only refactor; candidate confidence and runtime isolation remain unchanged. Ambient reference currently stays in body because it shares the 0x433 decoder.
