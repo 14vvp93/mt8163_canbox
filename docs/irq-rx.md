@@ -1,0 +1,3 @@
+# Interrupt receive staging
+
+Lock-free single-producer single-consumer rings: 32 CAN frames and 512 UART bytes. ISR work bounded to three CAN FIFO entries or one UART read. Overflow and malformed input counted, newest input dropped when full. No decoding in ISR. One producer and one consumer per ring, no concurrent reset. Before integration, foreground must invalidate affected data and reset UART framing on loss; CAN hardware overrun and bus-off handling must remain active. No NVIC activation, TX IRQ, or runtime switch in this change. Existing polling remains the only integrated path. Sizes are provisional pending RAM and throughput measurements.
