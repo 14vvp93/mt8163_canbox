@@ -1,0 +1,22 @@
+#ifndef CB_CAN_FILTER_H
+#define CB_CAN_FILTER_H
+#include "can_init.h"
+#include "samples.h"
+/* Candidate 32-bit identifier-list mode, standard data frames only.
+ * Requires isolated transceiver and CAN initialization mode. */
+static inline bool cb_can_filter_samples(const cb_mmio *io,uint32_t base) {
+ if(!(io->read(io->ctx,base+CB_CAN_MSR)&1u)) return false;
+ cb_update(io,base+CB_CAN_FMR,1,1);
+ io->write(io->ctx,base+CB_CAN_FA1R,0);
+ cb_update(io,base+CB_CAN_FM1R,31,31);
+ cb_update(io,base+CB_CAN_FS1R,31,31);
+ cb_update(io,base+CB_CAN_FFA1R,31,0);
+ for(unsigned i=0;i<CB_SAMPLE_COUNT;++i)
+  io->write(io->ctx,base+CB_CAN_FILTER0+4*i,(uint32_t)cb_sample_ids[i]<<21);
+ for(unsigned i=0;i<CB_SAMPLE_COUNT;++i)
+  if(io->read(io->ctx,base+CB_CAN_FILTER0+4*i)!=((uint32_t)cb_sample_ids[i]<<21)) return false;
+ io->write(io->ctx,base+CB_CAN_FA1R,31);
+ cb_update(io,base+CB_CAN_FMR,1,0);
+ return true;
+}
+#endif
