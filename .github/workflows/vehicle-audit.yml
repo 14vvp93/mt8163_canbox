@@ -1,0 +1,26 @@
+name: Vehicle capture audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - tools/audit_vehicle_captures.py
+      - .github/workflows/vehicle-audit.yml
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Retrieve pinned capture archive
+        run: |
+          git clone --no-checkout https://github.com/14vvp93/mt8163_canbus.git /tmp/reference
+          git -C /tmp/reference checkout d3259d47ec9b751276d6289e1ab2ff789207048e -- research/captures
+      - name: Audit passive signals
+        run: |
+          python3 tools/audit_vehicle_captures.py /tmp/reference/research/captures | tee vehicle-audit.txt
+          cat vehicle-audit.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: vehicle-audit
+          path: vehicle-audit.txt
