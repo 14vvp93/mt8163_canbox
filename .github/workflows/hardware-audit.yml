@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'tools/audit_dump.py'
+      - 'tools/audit_memory.py'
       - '.github/workflows/hardware-audit.yml'
   workflow_dispatch:
 permissions:
@@ -24,9 +25,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y binutils-arm-none-eabi
           arm-none-eabi-objdump -D -b binary -m arm -M force-thumb --adjust-vma=0x08000000 /tmp/full-flash.bin > disassembly.txt
+      - name: Memory and watchdog evidence
+        run: |
+          set -o pipefail
+          python3 tools/audit_memory.py /tmp/full-flash.bin | tee memory.txt
+          cat memory.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
         with:
           name: hardware-audit
           path: |
+            memory.txt
             audit.txt
             disassembly.txt
