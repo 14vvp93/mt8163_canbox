@@ -45,9 +45,10 @@ static inline void cb_irq_runtime_step(cb_irq_runtime *r,const cb_mmio *io,uint3
   for(unsigned i=0;i<512&&cb_uart_ring_pop(&r->rx.uart,&v);++i) {}
  } else if(!r->reset_pending) {
   for(unsigned i=0;i<32&&cb_uart_ring_pop(&r->rx.uart,&v);++i)
-   if(cb_link_receive(&a->link,v,now)) cb_telemetry_resync(&a->telemetry,&a->samples);
+   if(cb_link_receive(&a->link,v,now)) { cb_telemetry_resync(&a->telemetry,&a->samples); a->decoded.valid=false; }
  }
  if(r->reset_pending) return;
+ cb_decoded_offer(&a->decoded,&a->vehicle,now,a->link.ready,cb_link_enqueue,&a->link);
  cb_telemetry_offer(&a->telemetry,&a->samples,now,a->link.ready,cb_link_enqueue,&a->link);
  for(unsigned i=0;i<32&&a->link.tx.count;++i) {
   v=a->link.tx.data[a->link.tx.head];

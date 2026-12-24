@@ -1,0 +1,1 @@
+Decoded telemetry is offered before raw samples, on change or every 500 ms, with a 20 ms minimum attempt interval. Failed enqueue does not advance sequence or snapshot. HELLO forces a fresh snapshot. Raw telemetry remains active during bring-up; combined bandwidth and queue pressure need measurement at 19200 baud. No new hardware activation.

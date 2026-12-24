@@ -4,10 +4,12 @@
 #include "state.h"
 #include "telemetry.h"
 #include "link.h"
+#include "decoded_service.h"
 typedef struct {
     cb_vehicle vehicle;
     cb_samples samples;
     cb_telemetry telemetry;
+    cb_decoded_service decoded;
     cb_link link;
     cb_can_stats can;
     cb_tx_gate gate;
@@ -25,7 +27,8 @@ static inline void cb_runtime_step(cb_runtime *r,const cb_mmio *io,uint32_t can_
     cb_signal_expire(&r->vehicle.ignition,now,CB_TELEMETRY_TTL);
     cb_signal_expire(&r->vehicle.coolant,now,CB_TELEMETRY_TTL);
     if(cb_link_poll(&r->link,io,uart_base,now,32))
-        cb_telemetry_resync(&r->telemetry,&r->samples);
+        { cb_telemetry_resync(&r->telemetry,&r->samples); r->decoded.valid=false; }
+    cb_decoded_offer(&r->decoded,&r->vehicle,now,r->link.ready,cb_link_enqueue,&r->link);
     cb_telemetry_offer(&r->telemetry,&r->samples,now,r->link.ready,cb_link_enqueue,&r->link);
 }
 #endif
