@@ -26,9 +26,9 @@ int main(void) {
     wire[1]^=1; assert(!cb_decode(wire,n,&q));
     cb_timer t={UINT32_MAX-4,10}; assert(!cb_due(&t,3)); assert(cb_due(&t,5)); assert(!cb_due(&t,5));
     cb_queue b={0}; uint8_t v;
-    for(unsigned i=0;i<256;++i) assert(cb_push(&b,(uint8_t)i));
+    for(unsigned i=0;i<CB_QUEUE_CAP;++i) assert(cb_push(&b,(uint8_t)i));
     assert(!cb_push(&b,0));
-    for(unsigned i=0;i<256;++i) assert(cb_pop(&b,&v)&&v==(uint8_t)i);
+    for(unsigned i=0;i<CB_QUEUE_CAP;++i) assert(cb_pop(&b,&v)&&v==(uint8_t)i);
     assert(!cb_pop(&b,&v));
     return 0;
 }
