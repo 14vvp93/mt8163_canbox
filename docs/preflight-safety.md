@@ -5,3 +5,5 @@ The link-only image reserves the last 4 KiB of flash. Application range is 0x080
 Reverse request is evaluated on each standard 0x433 frame, including malformed frames (invalidate), not only after draining the queue. A provisional 500 ms freshness limit is independent of telemetry freshness. A gap, malformed frame, CAN loss or bus-off clears the request. Activation requires fresh repeated frames and the configured delay. No GPIO output is enabled. The timeout requires validation against actual capture cadence before deployment.
 
 ACC physical direction remains unknown. No power switching or sleep mode is enabled. Release 0.0.1 remains blocked by electrical qualification, memory geometry, startup and runtime audit, and bench validation.
+
+The candidate settings region now has a read-only append-log scanner. It selects the last CRC-valid record, skips torn records, never reuses partially programmed slots, and reports exhaustion without erasing. It is not connected to physical flash or startup yet. The ARM size checker uses the same 114 KiB budget as the linker. A latched application health fault blocks subsequent foreground steps even when the watchdog is inactive.
