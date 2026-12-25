@@ -236,3 +236,7 @@ add_test(NAME clock_start_test COMMAND clock_start_test)
 add_executable(reset_start_test tests/reset_start_test.c)
 target_include_directories(reset_start_test PRIVATE firmware/board firmware/drivers)
 add_test(NAME reset_start_test COMMAND reset_start_test)
+
+add_executable(wwdg_test tests/wwdg_test.c)
+target_include_directories(wwdg_test PRIVATE firmware/board firmware/drivers)
+add_test(NAME wwdg_test COMMAND wwdg_test)
