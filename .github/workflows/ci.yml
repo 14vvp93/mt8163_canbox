@@ -127,3 +127,11 @@ jobs:
           name: canbox-0.0.1-link-only
           path: bench-link-only/
           if-no-files-found: error
+      - name: Verify stock UPG codec using synthetic non-deployable payload
+        run: |
+          git clone --no-checkout https://github.com/14vvp93/mt8163_canbus.git /tmp/stock-codec
+          git -C /tmp/stock-codec checkout --detach d3259d47ec9b751276d6289e1ab2ff789207048e
+          python3 -c 'import struct; b=bytearray(1024); struct.pack_into("<II",b,0,0x20002000,0x08002a01); open("/tmp/synthetic.bin","wb").write(b)'
+          cd /tmp/stock-codec
+          node firmware/minimal_trip/package.mjs /tmp/synthetic.bin /tmp/synthetic.container
+          rm /tmp/synthetic.bin /tmp/synthetic.container
