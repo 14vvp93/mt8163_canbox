@@ -1,7 +1,7 @@
 name: Firmware CI
 on: [push, pull_request, workflow_dispatch]
 concurrency:
-  group: firmware-ci-${{ github.ref }}
+  group: firmware-ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 permissions:
   contents: read
@@ -42,6 +42,7 @@ jobs:
         run: |
           mkdir -p coverage
           cd coverage
+          set -o pipefail
           gcov -b -c ../build/CMakeFiles/core_test.dir/protocol/codec.c.gcno | tee summary.txt
       - uses: actions/upload-artifact@v6
         if: always()
@@ -63,11 +64,15 @@ jobs:
         id: toolchain
         with:
           path: ~/arm-toolchain
-          key: arm-gnu-14.2.rel1-linux-x86_64-v1
+          key: arm-gnu-14.2.rel1-linux-x86_64-verified-v2
       - if: steps.toolchain.outputs.cache-hit != 'true'
         run: |
           mkdir -p "$HOME/arm-toolchain"
           curl --fail --location --retry 3 --max-time 300 https://developer.arm.com/-/media/Files/downloads/gnu/14.2.rel1/binrel/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi.tar.xz -o /tmp/arm.tar.xz
+          curl --fail --location --retry 3 --max-time 60 https://developer.arm.com/-/media/Files/downloads/gnu/14.2.rel1/binrel/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi.tar.xz.sha256asc -o /tmp/arm.sha256
+          digest=$(awk '/^[0-9a-fA-F]{64}[[:space:]]/ {print $1}' /tmp/arm.sha256)
+          [[ "$digest" =~ ^[0-9a-fA-F]{64}$ ]]
+          printf '%s  /tmp/arm.tar.xz\n' "$digest" | sha256sum --check --strict
           tar -xJf /tmp/arm.tar.xz --strip-components=1 -C "$HOME/arm-toolchain"
       - run: echo "$HOME/arm-toolchain/bin" >> "$GITHUB_PATH"
       - run: arm-none-eabi-gcc --version && bash tools/arm_check.sh
