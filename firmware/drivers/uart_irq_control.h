@@ -19,6 +19,7 @@ static inline void cb_uart_session_reset(cb_irq_runtime *r) {
  r->app.link.ready=false;
  r->app.link.rx.len=0; r->app.link.rx.discard=1;
  r->app.link.tx.head=0; r->app.link.tx.count=0;
+ atomic_store_explicit(&r->rx.uart.tail,atomic_load_explicit(&r->rx.uart.head,memory_order_relaxed),memory_order_relaxed);
  atomic_store_explicit(&r->tx.tail,atomic_load_explicit(&r->tx.head,memory_order_relaxed),memory_order_relaxed);
  (void)cb_uart_ring_push(&r->tx,0);
 }
