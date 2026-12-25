@@ -159,6 +159,28 @@ public class OutputAudit extends GhidraScript {
                     }
                 }
             }
+            // Inspect GPIO configuration and input register accesses.
+            for(long helper:new long[]{0x0800633c}) {
+                out.println("GPIO CONFIG HELPER "+toAddr(helper));
+                refs(toAddr(helper),out);
+                for(Reference ref:getReferencesTo(toAddr(helper))) {
+                    out.println("GPIO CONFIG CALL "+ref.getFromAddress());
+                    var ins=getInstructionAt(ref.getFromAddress());
+                    if(ins==null)continue;
+                    for(int k=0;k<32 && ins.getPrevious()!=null;k++)ins=ins.getPrevious();
+                    for(int k=0;k<35 && ins!=null;k++,ins=ins.getNext())
+                        out.println("  "+ins.getAddress()+" "+ins);
+                }
+            }
+            for(long n=0x08002800;n<0x08007d2c;n+=4) {
+                long v=Integer.toUnsignedLong(memory.getInt(toAddr(n)));
+                if(v==0x40010810 || v==0x40010c10 || v==0x40011010 ||
+                   (v>=0x40010400 && v<0x40010440) ||
+                   (v>=0x40020800 && v<0x40020900)) {
+                    out.printf("INPUT/EXTI/ADC LITERAL %08x = %08x%n",n,v);
+                    refs(toAddr(n),out);
+                }
+            }
             DecompInterface d = new DecompInterface();
             try {
                 if (!d.openProgram(currentProgram)) throw new Exception("Decompiler open failed");
