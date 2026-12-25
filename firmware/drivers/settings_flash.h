@@ -41,7 +41,34 @@ static inline cb_iap_marker_state cb_iap_marker_read(const cb_mmio *io){
  if(word==0)return CB_IAP_MARKER_COMPLETED;
  return CB_IAP_MARKER_UNKNOWN;
 }
-/* Stock IAP marker only; never erase metadata here. */
+/* N32 candidate page erase. Only the reserved final 2 KiB may be erased.
+ * Physical page geometry and supply must be independently qualified. */
+static inline bool cb_iap_marker_erase(cb_settings_flash *f,bool geometry_qualified){
+ if(!geometry_qualified||!f->qualified||f->fault||!f->budget)return false;
+ const cb_mmio *io=f->io;
+ if(cb_iap_marker_read(io)!=CB_IAP_MARKER_COMPLETED)return false;
+ uint32_t ctrl=io->read(io->ctx,CB_F_CTRL);
+ if((io->read(io->ctx,CB_F_STS)&CB_F_BUSY)||!(ctrl&CB_F_LOCK)||(ctrl&0x77u))return false;
+ io->write(io->ctx,CB_F_KEY,0x45670123);
+ io->write(io->ctx,CB_F_KEY,0xcdef89ab);
+ if(io->read(io->ctx,CB_F_CTRL)&CB_F_LOCK){f->fault=true;return false;}
+ io->write(io->ctx,CB_F_STS,CB_F_CLEAR);
+ io->write(io->ctx,CB_F_CTRL,(ctrl&~CB_F_LOCK)|2u);
+ io->write(io->ctx,0x40022014u,CB_BOOT_META_BASE);
+ io->write(io->ctx,CB_F_CTRL,(ctrl&~CB_F_LOCK)|2u|0x40u);
+ unsigned n=f->budget;
+ uint32_t status;
+ do{status=io->read(io->ctx,CB_F_STS);}while((status&CB_F_BUSY)&&--n);
+ if(status&CB_F_BUSY){f->fault=true;return false;}
+ io->write(io->ctx,CB_F_CTRL,ctrl);
+ if((status&CB_F_ERRORS)||!(io->read(io->ctx,CB_F_CTRL)&CB_F_LOCK)){
+  f->fault=true;return false;
+ }
+ for(uint32_t a=CB_BOOT_META_BASE;a<CB_FLASH_END;a+=4)
+  if(io->read(io->ctx,a)!=UINT32_MAX){f->fault=true;return false;}
+ return true;
+}
+/* Stock IAP marker only; erase is a separate qualified operation. */
 static inline bool cb_iap_marker_write(cb_settings_flash *f){
  if(!f->qualified||f->fault||!f->budget)return false;
  if(cb_iap_marker_read(f->io)==CB_IAP_MARKER_READY)
