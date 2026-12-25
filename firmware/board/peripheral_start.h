@@ -4,17 +4,17 @@
 #include "timing.h"
 #include "clock_check.h"
 #include "cortex.h"
-#include "can_init.h"
+#include "can_filter.h"
 #include "uart.h"
 enum { CB_UART_ENABLE=1u<<13, CB_UART_RX_ENABLE=1u<<2,
  CB_UART_TX_ENABLE=1u<<3, CB_UART_RX_IRQ=1u<<5, CB_CAN_FIFO0_IRQ=1u<<1 };
 /* Caller must qualify clocks, resets, pin mux and transceiver isolation.
  * Global interrupts must remain masked throughout this operation. */
-static inline bool cb_peripheral_start(const cb_mmio *io,bool board_ready,unsigned budget){
+static inline bool cb_peripheral_start_filtered(const cb_mmio *io,bool board_ready,unsigned budget,bool samples_only){
  if(!board_ready||!budget||!cb_clock_stock_ready(io,CB_RCC_BASE))return false;
  cb_nvic_disable(io,CB_IRQ_USART1);
  cb_nvic_disable(io,CB_IRQ_CAN_RX0_CANDIDATE);
- if(!cb_can_init_passive(io,CB_CAN_BASE,CB_CAN_BTR,budget))return false;
+ if(!cb_can_init_filtered(io,CB_CAN_BASE,CB_CAN_BTR,budget,samples_only?cb_can_filter_samples:0))return false;
  const uint32_t uart=CB_USART1_BASE;
  io->write(io->ctx,uart+0x0c,0);
  io->write(io->ctx,uart+0x10,0);
@@ -32,5 +32,8 @@ static inline bool cb_peripheral_start(const cb_mmio *io,bool board_ready,unsign
  cb_nvic_enable(io,CB_IRQ_USART1);
  cb_nvic_enable(io,CB_IRQ_CAN_RX0_CANDIDATE);
  return true;
+}
+static inline bool cb_peripheral_start(const cb_mmio *io,bool board_ready,unsigned budget){
+ return cb_peripheral_start_filtered(io,board_ready,budget,false);
 }
 #endif

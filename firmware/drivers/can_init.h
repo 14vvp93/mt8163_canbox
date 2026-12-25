@@ -11,13 +11,17 @@ static inline bool cb_can_wait(const cb_mmio *io,uint32_t addr,uint32_t mask,boo
     return false;
 }
 /* No automatic retry. On failure caller must keep transceiver isolated. */
-static inline bool cb_can_init_passive(const cb_mmio *io,uint32_t base,uint32_t timing,unsigned budget) {
+typedef bool (*cb_can_filter_setup)(const cb_mmio *,uint32_t);
+static inline bool cb_can_init_filtered(const cb_mmio *io,uint32_t base,uint32_t timing,unsigned budget,cb_can_filter_setup filter) {
     if(!budget || (timing&~UINT32_C(0x037f03ff))) return false;
     cb_update(io,base+CB_CAN_MCR,3,1);
     if(!cb_can_wait(io,base+CB_CAN_MSR,1,true,budget)) return false;
     io->write(io->ctx,base+CB_CAN_IER,0);
     io->write(io->ctx,base+CB_CAN_BTR_REG,timing|CB_CAN_SILENT);
     if(io->read(io->ctx,base+CB_CAN_BTR_REG)!=(timing|CB_CAN_SILENT)) return false;
+    if(filter){
+        if(!filter(io,base))return false;
+    }else{
     cb_update(io,base+CB_CAN_FMR,1,1);
     cb_update(io,base+CB_CAN_FA1R,1,0);
     cb_update(io,base+CB_CAN_FM1R,1,0);
@@ -27,7 +31,11 @@ static inline bool cb_can_init_passive(const cb_mmio *io,uint32_t base,uint32_t 
     io->write(io->ctx,base+CB_CAN_FILTER0+4,0);
     cb_update(io,base+CB_CAN_FA1R,1,1);
     cb_update(io,base+CB_CAN_FMR,1,0);
+    }
     cb_update(io,base+CB_CAN_MCR,1,0);
     return cb_can_wait(io,base+CB_CAN_MSR,1,false,budget);
+}
+static inline bool cb_can_init_passive(const cb_mmio *io,uint32_t base,uint32_t timing,unsigned budget){
+ return cb_can_init_filtered(io,base,timing,budget,0);
 }
 #endif
