@@ -53,6 +53,28 @@ jobs:
             coverage/
           retention-days: 7
           if-no-files-found: warn
+  audit:
+    needs: foundation
+    if: needs.foundation.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - run: sudo apt-get update && sudo apt-get install -y gcovr
+      - run: cmake -S . -B audit-build -G Ninja -DCB_COVERAGE=ON -DCB_FULL_SANITIZERS=ON
+      - run: cmake --build audit-build --parallel 2
+      - run: ctest --test-dir audit-build --output-on-failure --output-junit audit-tests.xml
+      - name: Full firmware coverage
+        run: |
+          mkdir -p audit-coverage
+          gcovr --root . --filter 'firmware/' --filter 'protocol/' --html-details audit-coverage/index.html --json audit-coverage/coverage.json --print-summary audit-build
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: full-code-audit
+          path: |
+            audit-build/audit-tests.xml
+            audit-coverage/
   arm:
     needs: foundation
     if: needs.foundation.outputs.code == 'true'
