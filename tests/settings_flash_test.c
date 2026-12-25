@@ -32,6 +32,12 @@ int main(void){
  f.qualified=true;
  assert(cb_iap_marker_write(&f)&&m.word==0x61u&&m.ctrl==CB_F_LOCK);
  n=m.writes;
+ assert(cb_iap_marker_write(&f)&&m.writes==n);
+ m.word=0;
+ assert(cb_iap_marker_read(&io)==CB_IAP_MARKER_COMPLETED);
+ assert(!cb_iap_marker_write(&f)&&m.writes==n);
+ m.word=6;
+ assert(cb_iap_marker_read(&io)==CB_IAP_MARKER_UNKNOWN);
  assert(!cb_iap_marker_write(&f)&&m.writes==n);
  return 0;
 }
