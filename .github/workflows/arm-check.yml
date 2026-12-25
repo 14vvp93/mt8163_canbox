@@ -21,6 +21,8 @@ jobs:
           /tmp/driver_test
           cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Ifirmware/drivers tests/adc_test.c -o /tmp/adc_test
           /tmp/adc_test
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Ifirmware/drivers tests/adc_init_test.c -o /tmp/adc_init_test
+          /tmp/adc_init_test
           cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Ifirmware/drivers -Ifirmware/safety tests/can_test.c -o /tmp/can_test
           /tmp/can_test
           cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Ifirmware/drivers -Ifirmware/safety -Ifirmware/core tests/can_init_test.c -o /tmp/can_init_test
