@@ -98,3 +98,17 @@ for i,line in enumerate(lines):
     if re.search(r"\b(?:bl|b\.w)\s+(?:0x)?0?800357c\b",line):
         print("\nUART packet caller:")
         print("\n".join(lines[max(0,i-16):i+2]))
+
+# Trace the two-byte 0x29 payload and nearby structure pointers.
+print("\nUART 0x29 payload references:")
+for i,line in enumerate(lines):
+    if not re.search(r"\bldr(?:\.w|\.n)?\b",line):
+        continue
+    for token in re.findall(r"\b(?:0x)?0?8[0-9a-f]{6}\b",line.lower()):
+        off=int(token,16)-base
+        if 0 <= off <= len(data)-4:
+            v=struct.unpack_from("<I",data,off)[0]
+            if 0x200003b0 <= v <= 0x200003ed:
+                print(f"\nPayload-area pointer {v:#010x}")
+                print("\n".join(lines[max(0,i-4):i+90]))
+                break
