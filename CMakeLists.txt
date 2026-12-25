@@ -42,7 +42,7 @@ target_link_options(can_test PRIVATE -fsanitize=undefined)
 add_test(NAME can_test COMMAND can_test)
 
 add_executable(can_init_test tests/can_init_test.c)
-target_include_directories(can_init_test PRIVATE firmware/drivers firmware/safety firmware/core)
+target_include_directories(can_init_test PRIVATE firmware/drivers firmware/safety firmware/core firmware/vehicle)
 target_compile_options(can_init_test PRIVATE -fsanitize=undefined)
 target_link_options(can_init_test PRIVATE -fsanitize=undefined)
 add_test(NAME can_init_test COMMAND can_init_test)
@@ -218,7 +218,7 @@ target_link_options(steering_service_test PRIVATE -fsanitize=undefined)
 add_test(NAME steering_service_test COMMAND steering_service_test)
 
 add_executable(peripheral_start_test tests/peripheral_start_test.c)
-target_include_directories(peripheral_start_test PRIVATE firmware/board firmware/drivers)
+target_include_directories(peripheral_start_test PRIVATE firmware/board firmware/drivers firmware/vehicle)
 add_test(NAME peripheral_start_test COMMAND peripheral_start_test)
 
 add_executable(analog_start_test tests/analog_start_test.c)
@@ -234,7 +234,7 @@ target_include_directories(clock_start_test PRIVATE firmware/board firmware/driv
 add_test(NAME clock_start_test COMMAND clock_start_test)
 
 add_executable(reset_start_test tests/reset_start_test.c)
-target_include_directories(reset_start_test PRIVATE firmware/board firmware/drivers)
+target_include_directories(reset_start_test PRIVATE firmware/board firmware/drivers firmware/vehicle)
 add_test(NAME reset_start_test COMMAND reset_start_test)
 
 add_executable(wwdg_test tests/wwdg_test.c)
