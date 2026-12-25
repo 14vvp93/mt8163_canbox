@@ -4,7 +4,7 @@
 #include "reset_start.h"
 #include "analog_start.h"
 #include "peripheral_start.h"
-/* Global IRQ masked, external interfaces isolated, flash latency qualified.
+/* Global IRQ masked, external interfaces isolated, oscillator qualified.
  * Failure is terminal for this startup attempt; do not enter runtime. */
 static inline bool cb_board_start(cb_adc_init *adc,const cb_mmio *io,bool qualified,unsigned budget){
  if(!qualified||!budget||adc->phase!=CB_ADC_INIT_IDLE)return false;

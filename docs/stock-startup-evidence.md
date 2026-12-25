@@ -9,3 +9,5 @@ WWDG startup 0x0800372e..0x08003754 calls prescaler helper with 0x180, window he
 No hardware activation. Direct call-site extraction added to establish ADC arguments and refresh path.
 
 Audit run 51798908884 confirms startup at 0x08002c52..0x08002c6a: enable ADC AHB gate 0x1000, call 0x08002a68 with (0,7), then 0x08006b38 with (0x20000,0x7000). The zero branch disables ADC PLL clock (clears CFG2 mask 0x1f0), selects HCLK divider code 7, clears ADC CTRL3 bit 4. Combined CFG2 masked value 0x27007 (mask 0x3f1ff). Replace provisional 0x37122. Physical frequency interpretation remains subject to SDK verification. Stock refresh sites 0x08005faa and 0x080076b6 check counter <127 then reload 126; latter follows with delay argument 10. Our implementation must also enforce lower safe counter bound and health checks.
+
+Clock startup now sets and verifies FLASH ACR latency field 1 after switching to HSI and before enabling PLL. Already-running stock clock is accepted only if latency reads 1; no live latency change on that path. Mock tests cover rejected write and preservation of unrelated bits. Hardware activation remains gated.
