@@ -29,6 +29,13 @@ void cb_integrated_entry(bool qualified){
  __asm volatile("cpsie i" ::: "memory");
  for(;;){
   cb_app_step(&app,&io,CB_CAN_BASE,CB_USART1_BASE,CB_ADC_BASE,cb_ticks());
+  if(app.health.fault){
+   __asm volatile("cpsid i" ::: "memory");
+   cb_peripheral_stop(&io);
+   cb_update(&io,CB_ADC_BASE+CB_ADC_CTRL2,CB_ADC_ON|CB_ADC_START,0);
+   app.steering.init.phase=CB_ADC_INIT_FAULT;
+   goto stop;
+  }
   __asm volatile("wfi");
  }
 stop:
