@@ -32,8 +32,21 @@ static inline bool cb_flash_program_checked(void *ctx,uint32_t addr,uint32_t wor
 static inline bool cb_settings_flash_word(void *ctx,uint32_t addr,uint32_t word){
  return cb_flash_program_checked(ctx,addr,word,cb_flash_settings_range(addr,4));
 }
+typedef enum { CB_IAP_MARKER_EMPTY, CB_IAP_MARKER_READY,
+ CB_IAP_MARKER_COMPLETED, CB_IAP_MARKER_UNKNOWN } cb_iap_marker_state;
+static inline cb_iap_marker_state cb_iap_marker_read(const cb_mmio *io){
+ uint32_t word=io->read(io->ctx,CB_BOOT_META_BASE);
+ if(word==UINT32_MAX)return CB_IAP_MARKER_EMPTY;
+ if(word==0x61u)return CB_IAP_MARKER_READY;
+ if(word==0)return CB_IAP_MARKER_COMPLETED;
+ return CB_IAP_MARKER_UNKNOWN;
+}
 /* Stock IAP marker only; never erase metadata here. */
 static inline bool cb_iap_marker_write(cb_settings_flash *f){
+ if(!f->qualified||f->fault||!f->budget)return false;
+ if(cb_iap_marker_read(f->io)==CB_IAP_MARKER_READY)
+  return !(f->io->read(f->io->ctx,CB_F_STS)&(CB_F_BUSY|CB_F_ERRORS)) &&
+         (f->io->read(f->io->ctx,CB_F_CTRL)&(CB_F_LOCK|0x77u))==CB_F_LOCK;
  return cb_flash_program_checked(f,CB_BOOT_META_BASE,0x61u,true);
 }
 #endif
