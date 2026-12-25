@@ -1,6 +1,11 @@
 #include "runtime.h"
 #include "../firmware/core/iap_entry.h"
 #include <assert.h>
+#include "../firmware/core/iap_handoff.h"
+static unsigned stage;
+static bool prepare(void *ctx){(void)ctx;assert(stage==0);stage=1;return true;}
+static bool marker(void *ctx,uint32_t addr,uint32_t value){assert(stage==1&&addr==CB_BOOT_META_BASE&&value==0x61);stage=2;return *(bool*)ctx;}
+static void reset(void *ctx){(void)ctx;assert(stage==2);stage=3;}
 typedef struct { uint32_t regs[256]; } mock;
 static uint32_t rd(void *ctx,uint32_t a) { return ((mock*)ctx)->regs[a/4]; }
 static void wr(void *ctx,uint32_t a,uint32_t v) {
@@ -55,5 +60,11 @@ int main(void) {
     assert(!cb_iap_byte(&e,0x46,110));
     assert(!cb_iap_byte(&e,0x8c,111));
     assert(cb_iap_byte(&e,0xee,112));
+    bool ok=false;
+    assert(!cb_iap_handoff(true,false,&ok,prepare,marker,reset)&&stage==0);
+    assert(!cb_iap_handoff(false,true,&ok,prepare,marker,reset)&&stage==0);
+    assert(!cb_iap_handoff(true,true,&ok,prepare,marker,reset)&&stage==2);
+    stage=0;ok=true;
+    assert(cb_iap_handoff(true,true,&ok,prepare,marker,reset)&&stage==3);
     return 0;
 }
