@@ -38,7 +38,9 @@ jobs:
           python3 tools/audit_refs.py disassembly.txt | tee references.txt
           cat references.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Targeted startup register evidence
-        run: python3 tools/audit_startup.py /tmp/full-flash.bin disassembly.txt > startup.txt
+        run: |
+          set -o pipefail
+          python3 tools/audit_startup.py /tmp/full-flash.bin disassembly.txt | tee startup.txt
       - uses: actions/upload-artifact@v6
         with:
           name: hardware-audit
