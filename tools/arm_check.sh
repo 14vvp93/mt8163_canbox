@@ -9,5 +9,5 @@ arm-none-eabi-gcc -std=c11 -mcpu=cortex-m4 -mthumb -ffreestanding -fstack-usage 
 arm-none-eabi-gcc -std=gnu11 -mcpu=cortex-m4 -mthumb -ffreestanding -fstack-usage -fno-builtin -Wall -Wextra -Werror -Os -nostdlib -Wl,--build-id=none -T firmware/board/probe.ld firmware/board/startup.c firmware/board/startup_probe.c -o /tmp/startup.elf
 arm-none-eabi-size /tmp/startup.elf
 python3 tools/check_memory.py /tmp/startup.elf
-find /tmp -maxdepth 1 -name '*.su' -print -exec cat {} \\;
+find /tmp -maxdepth 1 -name '*.su' -print -exec cat {} +
 arm-none-eabi-objdump -h /tmp/startup.elf

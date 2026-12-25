@@ -33,14 +33,23 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
-      - run: cmake -S . -B build -G Ninja
+      - run: cmake -S . -B build -G Ninja -DCB_COVERAGE=ON
       - run: cmake --build build --parallel 2
       - run: ctest --test-dir build --output-on-failure --parallel 2 --output-junit tests.xml
+      - name: Static analysis of codec
+        run: cc -std=c11 -Wall -Wextra -Werror -fanalyzer -Iprotocol -c protocol/codec.c -o /tmp/codec-analyzer.o
+      - name: Coverage report
+        run: |
+          mkdir -p coverage
+          cd coverage
+          gcov -b -c ../build/CMakeFiles/core_test.dir/protocol/codec.c.gcno | tee summary.txt
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: host-test-results
-          path: build/tests.xml
+          path: |
+            build/tests.xml
+            coverage/
           retention-days: 7
           if-no-files-found: warn
   arm:
