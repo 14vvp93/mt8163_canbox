@@ -22,5 +22,16 @@ int main(void) {
     cb_runtime_step(&r,&io,0,0x300,3001); assert(!r.link.ready);
     cb_link l={0}; cb_packet p={.type=0x15,.len=255};
     assert(cb_link_enqueue(&l,&p) && l.tx.count>256);
+    cb_can_frame f={.id=0x433,.len=8,.data={0,0,0,2}};
+    r.now=4000;cb_runtime_frame(&r,&f);
+    r.now=4500;cb_runtime_frame(&r,&f);
+    assert(r.reverse_seen&&!r.link.reverse.active);
+    f.len=7;cb_runtime_frame(&r,&f);assert(!r.reverse_seen);
+    f=(cb_can_frame){.id=0x420,.len=8,.data={80,0,1}};
+    cb_runtime_frame(&r,&f);assert(r.fuel.seen);
+    f.data[0]=255;cb_runtime_frame(&r,&f);assert(!r.fuel.seen);
+    f.data[0]=80;cb_runtime_frame(&r,&f);assert(r.fuel.seen);
+    f=(cb_can_frame){.id=0x285,.len=3,.data={0x40}};
+    cb_runtime_frame(&r,&f);assert(!r.fuel.seen);
     return 0;
 }
