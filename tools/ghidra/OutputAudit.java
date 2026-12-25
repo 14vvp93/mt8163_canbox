@@ -43,47 +43,47 @@ public class OutputAudit extends GhidraScript {
         var memory = currentProgram.getMemory();
         long table = Integer.toUnsignedLong(memory.getInt(toAddr(0x08002cdc)));
         StringBuilder dispatch = new StringBuilder();
-        // Runtime table is in SRAM; locate its flash initializer by two known pairs.
-        if (table >= 0x20000000 && table < 0x20010000) {
-            long found=0;
-            for (long n=0x08002800;n<0x0801ff00;n+=4) {
-                if (memory.getInt(toAddr(n))!=0x285 ||
-                    memory.getInt(toAddr(n+4))!=0x08004ca1) continue;
-                for (int delta=8;delta<=128;delta+=8) {
-                    if (memory.getInt(toAddr(n+delta))==0x401 &&
-                        memory.getInt(toAddr(n+delta+4))==0x08004f61) {
-                        long start=n;
-                        for (int i=0;i<32 && start>=0x08002808;i++) {
-                            long id=Integer.toUnsignedLong(memory.getInt(toAddr(start-8)));
-                            long ptr=Integer.toUnsignedLong(memory.getInt(toAddr(start-4)));
-                            if (id>0x7ff || ptr<0x08002801 || ptr>=0x08020000 || (ptr&1)==0) break;
-                            start-=8;
-                        }
-                        if (found!=0 && found!=start) throw new Exception("Ambiguous dispatcher initializer");
-                        found=start;
-                    }
-                }
+        // Decode the verified scatter-load stream, with strict bounds.
+        byte[] ram = new byte[0x5f4];
+        long src=0x08007b7c;
+        int dst=0;
+        while(dst<ram.length) {
+            int tag=memory.getByte(toAddr(src++))&255;
+            int literal=tag&7;
+            if(literal==0) literal=memory.getByte(toAddr(src++))&255;
+            int count=tag>>>4;
+            if(count==0) count=memory.getByte(toAddr(src++))&255;
+            if(literal==0 || src+literal-1>0x08007d2c || dst+literal-1>ram.length)
+                throw new Exception("Invalid scatter literal");
+            for(int i=1;i<literal;i++) ram[dst++]=memory.getByte(toAddr(src++));
+            int distance=0;
+            if((tag&8)!=0) {
+                distance=memory.getByte(toAddr(src++))&255;
+                count+=2;
+                if(distance==0 || distance>dst) throw new Exception("Invalid scatter distance");
             }
-            dispatch.append(String.format("Runtime table %08x, flash candidate %08x%n",table,found));
-            if (found!=0) table=found;
+            if(src>0x08007d2c || dst+count>ram.length) throw new Exception("Invalid scatter extent");
+            for(int i=0;i<count;i++) { ram[dst]=(distance==0?0:ram[dst-distance]); dst++; }
         }
-        if (table >= 0x08000000 && table < 0x0801ff00) {
-            for (int i=0;i<64;i++) {
-                long id = Integer.toUnsignedLong(memory.getInt(toAddr(table+i*8)));
-                long ptr = Integer.toUnsignedLong(memory.getInt(toAddr(table+i*8+4)));
-                if (id == 0 && ptr == 0) break;
-                if (id > 0x1fffffff || ptr < 0x08002801 || ptr >= 0x08020000 || (ptr&1)==0) break;
-                Address a = toAddr(ptr & ~1L);
-                dispatch.append(String.format("CAN %03x -> %s%n",id,a));
-                if (getInstructionAt(a)==null) {
-                    if (thumb!=null) ctx.setValue(thumb,a,a,BigInteger.ONE);
-                    disassemble(a);
-                }
-                Function f = getFunctionContaining(a);
-                if (f==null) f=createFunction(a,null);
-                collect(f);
+        var rb=java.nio.ByteBuffer.wrap(ram).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        dispatch.append(String.format("SRAM decoded %d bytes, source end %08x%n",dst,src));
+        for(int off=0x574;off+8<=ram.length;off+=8) {
+            long id=Integer.toUnsignedLong(rb.getInt(off));
+            long ptr=Integer.toUnsignedLong(rb.getInt(off+4));
+            if(id==0 && ptr==0) break;
+            if(id>0x7ff || ptr<0x08002801 || ptr>=0x08020000 || (ptr&1)==0)
+                throw new Exception("Invalid decoded CAN table");
+            Address a=toAddr(ptr&~1L);
+            dispatch.append(String.format("CAN %03x -> %s%n",id,a));
+            if(getInstructionAt(a)==null) {
+                if(thumb!=null) ctx.setValue(thumb,a,a,BigInteger.ONE);
+                disassemble(a);
             }
+            Function f=getFunctionContaining(a);
+            if(f==null) f=createFunction(a,null);
+            collect(f);
         }
+        dispatch.append(String.format("SRAM status EA-ED: %02x %02x %02x %02x%n",ram[0xea]&255,ram[0xeb]&255,ram[0xec]&255,ram[0xed]&255));
         analyzeChanges(currentProgram);
         try (PrintWriter out = new PrintWriter(getScriptArgs()[0])) {
             out.println("Image base: " + currentProgram.getImageBase());
