@@ -2,12 +2,15 @@
 #define CB_IRQ_RUNTIME_H
 #include "runtime.h"
 #include "irq_rx.h"
+#include "iap_entry.h"
 typedef struct {
  cb_runtime app;
  cb_irq_rx rx;
  cb_uart_ring tx;
  unsigned can_loss,uart_loss;
  bool reset_pending;
+ cb_iap_entry iap;
+ bool iap_requested;
 } cb_irq_runtime;
 static inline void cb_irq_runtime_tx(cb_irq_runtime *r,const cb_mmio *io,uint32_t base) {
  if(!(io->read(io->ctx,base+CB_UART_STS)&CB_UART_TXE)) return;
@@ -17,6 +20,7 @@ static inline void cb_irq_runtime_tx(cb_irq_runtime *r,const cb_mmio *io,uint32_
 }
 static inline void cb_irq_runtime_step(cb_irq_runtime *r,const cb_mmio *io,uint32_t base,uint32_t now) {
  cb_runtime *a=&r->app; a->now=now;
+ if(r->iap_requested)return;
  unsigned loss=atomic_load(&r->rx.can_dropped)+atomic_load(&r->rx.can_invalid);
  bool overrun=(io->read(io->ctx,base+CB_CAN_RF0)&16u)!=0;
  if(overrun) { ++a->can.overruns; io->write(io->ctx,base+CB_CAN_RF0,16u); }
@@ -45,12 +49,18 @@ static inline void cb_irq_runtime_step(cb_irq_runtime *r,const cb_mmio *io,uint3
  loss=atomic_load(&r->rx.uart_dropped)+atomic_load(&r->rx.uart_fault);
  uint8_t v;
  if(loss!=r->uart_loss) {
+  r->iap=(cb_iap_entry){0};
   r->uart_loss=loss; r->reset_pending=true; a->link.ready=false; ++a->link.faults;
   a->link.rx.len=0; a->link.rx.discard=1;
   for(unsigned i=0;i<512&&cb_uart_ring_pop(&r->rx.uart,&v);++i) {}
  } else if(!r->reset_pending) {
-  for(unsigned i=0;i<32&&cb_uart_ring_pop(&r->rx.uart,&v);++i)
+  for(unsigned i=0;i<32&&cb_uart_ring_pop(&r->rx.uart,&v);++i){
+   /* Legacy raw entry is accepted only outside an active Android session. */
+   if(!a->link.ready && (r->iap.matched || (!a->link.rx.len && !a->link.rx.discard))){
+    if(cb_iap_byte(&r->iap,v,now)){r->iap_requested=true;return;}
+   }else r->iap=(cb_iap_entry){0};
    if(cb_link_receive(&a->link,v,now)) { cb_telemetry_resync(&a->telemetry,&a->samples); a->decoded.valid=false; a->fuel_service.attempted=false; a->domains.valid=0; cb_key_service_resync(&a->keys); }
+  }
  }
  if((uint32_t)(now-a->reverse_tick)>=CB_REVERSE_TTL_MS) a->reverse_seen=false;
  if(!a->reverse_seen || a->can.bus_off)
