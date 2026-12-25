@@ -42,7 +42,7 @@ int main(void) {
  assert(packet.payload[5]==3&&packet.payload[9]==0x58&&packet.payload[10]==2);
  cb_fuel_break(&fuel);cb_fuel_packet(&fuel,&packet,8);
  assert(packet.payload[0]==0&&packet.payload[1]==0x78&&packet.payload[5]==4);
- v.domain_valid=1;v.motion.rpm=1000;v.motion.rpm_valid=true;
+ v=(cb_vehicle){0};v.domain_valid=1;v.motion.rpm=1000;v.motion.rpm_valid=true;
  packet=(cb_packet){0};cb_domain_packet(&v,0,&packet,1);
  assert(packet.type==0x17&&packet.len==6&&packet.payload[0]==5&&packet.payload[1]==0xe8&&packet.payload[2]==3);
  v.domain_valid=16;v.belts=3;packet=(cb_packet){0};cb_domain_packet(&v,1,&packet,2);
