@@ -19,5 +19,20 @@ int main(void) {
     for(unsigned i=0;i<CB_QUEUE_CAP;++i) assert(cb_push(&l.tx,1));
     assert(!feed(&l,&p,4000)&&!l.ready&&l.tx.count==CB_QUEUE_CAP);
     p.len=255; assert(!cb_link_enqueue(&l,&p));
+    l=(cb_link){0};
+    p=(cb_packet){.type=CB_CONFIG,.seq=9,.len=3,.payload={1,100,0}};
+    assert(!feed(&l,&p,0)&&!l.reverse.configured&&!l.tx.count);
+    l.ready=true;
+    assert(!feed(&l,&p,1)&&l.reverse.configured&&l.reverse.delay_ms==100);
+    n=0;while(cb_pop(&l.tx,&wire[n]))++n;
+    cb_packet reply;
+    assert(cb_decode(wire,n,&reply)&&reply.type==CB_ACK&&reply.seq==9);
+    p.payload[1]=11;
+    assert(!feed(&l,&p,2)&&l.reverse.delay_ms==100);
+    n=0;while(cb_pop(&l.tx,&wire[n]))++n;
+    assert(cb_decode(wire,n,&reply)&&reply.type==CB_ERROR);
+    p.payload[1]=200;
+    for(unsigned i=0;i<CB_QUEUE_CAP;++i)assert(cb_push(&l.tx,1));
+    assert(!feed(&l,&p,3)&&l.reverse.delay_ms==100);
     return 0;
 }

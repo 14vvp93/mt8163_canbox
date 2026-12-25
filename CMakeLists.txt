@@ -244,3 +244,7 @@ add_test(NAME wwdg_test COMMAND wwdg_test)
 add_executable(reverse_test tests/reverse_test.c)
 target_include_directories(reverse_test PRIVATE firmware/power)
 add_test(NAME reverse_test COMMAND reverse_test)
+
+add_executable(settings_power_test tests/settings_power_test.c)
+target_include_directories(settings_power_test PRIVATE firmware/storage firmware/power firmware/vehicle firmware/drivers)
+add_test(NAME settings_power_test COMMAND settings_power_test)
