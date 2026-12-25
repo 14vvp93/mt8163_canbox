@@ -17,8 +17,9 @@ int main(void){
  cb_trip_schedule_step(&s,215,tx,0);assert(s.remaining==1&&s.due==285);
  cb_trip_schedule_step(&s,285,tx,0);cb_trip_schedule_step(&s,286,tx,0);cb_trip_schedule_step(&s,287,tx,0);
  assert(s.release&&s.due==317);
+ cb_trip_schedule_step(&s,288,tx,0);assert(last.id==0x50c&&s.radio_due==908);
  cb_trip_schedule_step(&s,317,tx,0);assert(last.data[4]==0x20);
- cb_trip_schedule_step(&s,318,tx,0);cb_trip_schedule_step(&s,319,tx,0);assert(!s.release);
+ cb_trip_schedule_step(&s,318,tx,0);cb_trip_schedule_step(&s,319,tx,0);assert(!s.release&&s.due==529);
  assert(cb_trip_schedule_action(&s,CB_TRIP_RESET,320));
  ok=false;cb_trip_schedule_step(&s,320,tx,0);cb_trip_schedule_step(&s,400,tx,0);
  assert(s.fault&&!s.enabled&&s.remaining==10);
