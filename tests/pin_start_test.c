@@ -12,6 +12,7 @@ int main(void){
  gpio[0]=0xffffffffu;gpio[9]=0xffffffffu;
  assert(cb_bus_pins(&io,true));
  assert((gpio[0]&0x03fc0000u)==((2u<<18)|(2u<<20)|(2u<<24)));
+ assert((gpio[3]&0x03fc0000u)==(1u<<20));
  assert((gpio[9]&0xffff0u)==0x11440u);
  assert((gpio[0]&0x3ffffu)==0x3ffffu);
  return 0;

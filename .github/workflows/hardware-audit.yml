@@ -5,6 +5,7 @@ on:
       - 'tools/audit_dump.py'
       - 'tools/audit_memory.py'
       - 'tools/audit_refs.py'
+      - 'tools/audit_startup.py'
       - '.github/workflows/hardware-audit.yml'
   workflow_dispatch:
 permissions:
@@ -36,11 +37,14 @@ jobs:
         run: |
           python3 tools/audit_refs.py disassembly.txt | tee references.txt
           cat references.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Targeted startup register evidence
+        run: python3 tools/audit_startup.py /tmp/full-flash.bin disassembly.txt > startup.txt
       - uses: actions/upload-artifact@v6
         with:
           name: hardware-audit
           retention-days: 30
           path: |
+            startup.txt
             references.txt
             memory.txt
             audit.txt

@@ -21,13 +21,13 @@ static inline bool cb_bus_pins(const cb_mmio *io,bool qualified){
  const uint32_t af=(4u<<4)|(4u<<8)|(1u<<12)|(1u<<16);
  const uint32_t mode=(2u<<18)|(2u<<20)|(2u<<24);
  cb_update(io,a,modes,0);
- cb_update(io,a+0x0c,modes,0);
+ cb_update(io,a+0x0c,modes,1u<<20);
  cb_update(io,a+4,15u<<9,0);
  cb_update(io,a+0x24,afmask,af);
  cb_update(io,a+0x2c,modes,(1u<<20)|(1u<<24));
  cb_update(io,a,modes,mode);
  return (io->read(io->ctx,a)&modes)==mode &&
  (io->read(io->ctx,a+0x24)&afmask)==af &&
- !(io->read(io->ctx,a+0x0c)&modes);
+ (io->read(io->ctx,a+0x0c)&modes)==(1u<<20);
 }
 #endif
