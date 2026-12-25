@@ -22,7 +22,7 @@ static inline cb_trip_action cb_trip_tick(cb_trip_control *s,uint32_t now) {
  return a;
 }
 static inline cb_trip_action cb_trip_key(cb_trip_control *s,cb_key key,bool pressed,uint32_t now) {
- if(pressed) { s->held=key;s->pressed=now;s->activity=now;s->consumed=false;return CB_TRIP_NO_ACTION; }
+ if(pressed) { if(key==s->held||key==CB_KEY_NONE||key==CB_KEY_UNKNOWN)return CB_TRIP_NO_ACTION; s->held=key;s->pressed=now;s->activity=now;s->consumed=false;return CB_TRIP_NO_ACTION; }
  if(key!=s->held) return CB_TRIP_NO_ACTION;
  cb_trip_action a=cb_trip_tick(s,now);
  bool consumed=s->consumed;

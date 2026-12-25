@@ -2,7 +2,7 @@
 #include <assert.h>
 static uint32_t regs[128];static unsigned writes;
 static uint32_t rd(void *c,uint32_t a){(void)c;return regs[a/4];}
-static void wr(void *c,uint32_t a,uint32_t v){(void)c;regs[a/4]=v;++writes;}
+static void wr(void *c,uint32_t a,uint32_t v){(void)c;if(a==CB_TX_TSR&&v==CB_TX_RQCP)regs[a/4]&=~(CB_TX_RQCP|CB_TX_OK);else if(a==CB_TX_MB0&&(v&1u)){regs[a/4]=v;regs[CB_TX_TSR/4]&=~CB_TX_EMPTY;}else regs[a/4]=v;++writes;}
 int main(void){
  cb_display_service s={0};cb_tx_gate g={0};cb_mmio io={0,rd,wr};
  cb_display_step(&s,&io,0,&g,0);assert(!writes);
