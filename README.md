@@ -20,6 +20,6 @@ Bench acceptance gates (in order):
 
 Passing host tests and ARM linking is not hardware acceptance. The existing false qualification gate remains in place until evidence supports a separate bench activation decision. No UPG release or physical flash writes are authorized by this checklist.
 
-## Mandatory pre-build source audit
+## 0.0.1 accelerated bench milestone
 
-Review every tracked source, header, linker script, build script and test before the 0.0.1 bench build. Record file-level findings, fixes, tests and hardware-only exclusions. Target 100% reachable host line coverage and maximum branch coverage; explicitly justify each uncovered path. Coverage is not proof of correctness. Run all host tests with ASan/UBSan, static analysis, malformed-input tests, ARM linking and memory checks. Do not waive failures or enable hardware based on coverage alone. The full-code-audit CI artifact is a baseline, not a completed audit or release authorization.
+Full file-by-file audit, additional fuzzing and maximum branch coverage move to 0.0.2. Existing host, sanitizer, coverage and ARM CI remain mandatory; critical findings must be fixed. Hardware and recovery gates above remain unchanged. A link-only artifact is not a flashable UPG.
