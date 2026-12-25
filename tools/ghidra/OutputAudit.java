@@ -11,7 +11,7 @@ import java.util.TreeMap;
 public class OutputAudit extends GhidraScript {
     private final TreeMap<String, Function> functions = new TreeMap<>();
     private void collect(Function f) {
-        if (f != null && f.getEntryPoint().getOffset() >= 0x08002800)
+        if (f != null && f.getEntryPoint().getOffset() >= 0x08000000)
             functions.put(f.getEntryPoint().toString(), f);
     }
     private void refs(Address a, PrintWriter out) {
@@ -21,7 +21,7 @@ public class OutputAudit extends GhidraScript {
         }
     }
     public void run() throws Exception {
-        long[] anchors = {0x0800295c,0x080064a6,0x080064aa,0x080038a8,
+        long[] anchors = {0x0800015c,0x08000490,0x0800295c,0x080064a6,0x080064aa,0x080038a8,
             0x08003a28,0x08003850,0x0800357c,0x080053d8,
             0x08002948,0x080029e4,0x08002a08,0x08002a60,0x08004ca0,0x08004f60,0x08004f88,0x08004ccc,
             0x080039c4,0x080039e2,0x08002cac,0x08007624,0x080077cc,0x08007880,0x08005e50,0x08005e88,0x08005f34,0x08005f6c,0x08005fe6,0x08002be4,0x08002c50};
@@ -193,6 +193,22 @@ public class OutputAudit extends GhidraScript {
             // Collect callers of ADC and EXTI functions for input provenance.
             for(long n:new long[]{0x08002be4,0x08005e50,0x08005f34,0x08005fe6})
                 refs(toAddr(n),out);
+            // Bootloader flash boundaries and references, separate from application.
+            for(long n=0x08000000;n<0x08002800;n+=4) {
+                long v=Integer.toUnsignedLong(memory.getInt(toAddr(n)));
+                if((v>=0x08002800 && v<=0x08020000 && (v&0x7ff)==0) ||
+                   (v>=0x40022000 && v<0x40022040) ||
+                   v==0x800 || v==0x1d800 || v==0x1c800) {
+                    out.printf("BOOT BOUNDARY %08x = %08x%n",n,v);
+                    refs(toAddr(n),out);
+                }
+            }
+            var bootFunctions=currentProgram.getFunctionManager().getFunctions(true);
+            while(bootFunctions.hasNext()) {
+                Function f=bootFunctions.next();
+                if(f.getEntryPoint().getOffset()>=0x08002800)break;
+                collect(f);
+            }
             DecompInterface d = new DecompInterface();
             try {
                 if (!d.openProgram(currentProgram)) throw new Exception("Decompiler open failed");
