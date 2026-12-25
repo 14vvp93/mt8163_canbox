@@ -39,15 +39,38 @@ public class OutputAudit extends GhidraScript {
             if (f == null) f = createFunction(a,null);
             collect(f);
         }
+        // Seed indirect CAN handlers from the dispatcher literal.
+        var memory = currentProgram.getMemory();
+        long table = Integer.toUnsignedLong(memory.getInt(toAddr(0x08002cdc)));
+        StringBuilder dispatch = new StringBuilder();
+        if (table >= 0x08000000 && table < 0x0801ff00) {
+            for (int i=0;i<64;i++) {
+                long id = Integer.toUnsignedLong(memory.getInt(toAddr(table+i*8)));
+                long ptr = Integer.toUnsignedLong(memory.getInt(toAddr(table+i*8+4)));
+                if (id == 0 && ptr == 0) break;
+                if (id > 0x1fffffff || ptr < 0x08002801 || ptr >= 0x08020000 || (ptr&1)==0) break;
+                Address a = toAddr(ptr & ~1L);
+                dispatch.append(String.format("CAN %03x -> %s%n",id,a));
+                if (getInstructionAt(a)==null) {
+                    if (thumb!=null) ctx.setValue(thumb,a,a,BigInteger.ONE);
+                    disassemble(a);
+                }
+                Function f = getFunctionContaining(a);
+                if (f==null) f=createFunction(a,null);
+                collect(f);
+            }
+        }
         analyzeChanges(currentProgram);
         try (PrintWriter out = new PrintWriter(getScriptArgs()[0])) {
             out.println("Image base: " + currentProgram.getImageBase());
+            out.println("Dispatcher table: " + Long.toHexString(table));
+            out.print(dispatch);
             for (long n : anchors) { out.println("Target " + toAddr(n)); refs(toAddr(n),out); }
             for (long n : targets) { out.println("Target " + toAddr(n)); refs(toAddr(n),out); }
             var mem = currentProgram.getMemory();
             for (long n=0x08002800;n<0x08020000;n+=4) {
                 long v = Integer.toUnsignedLong(mem.getInt(toAddr(n)));
-                if ((v>=0x200000c0 && v<=0x200000ef) ||
+                if ((v>=0x20000000 && v<=0x200003ed) ||
                     (v>=0x40010800 && v<0x40010840) ||
                     (v>=0x40010c00 && v<0x40010c40) ||
                     (v>=0x40011000 && v<0x40011040)) {
