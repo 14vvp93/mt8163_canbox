@@ -19,7 +19,10 @@ static inline bool cb_telemetry_offer(cb_telemetry *t,cb_samples *s,uint32_t now
         for(unsigned j=0;j<4;++j) p.payload[4+j]=(uint8_t)(v->updated>>(8*j));
         if(v->valid) { memcpy(p.payload+8,v->data,cb_sample_lengths[i]); p.len+=cb_sample_lengths[i]; }
         t->last=now; t->started=true;
-        if(!sink(ctx,&p)) return false;
+        if(!sink(ctx,&p)) {
+            t->cursor=(uint8_t)((i+1)%CB_SAMPLE_COUNT);
+            return false;
+        }
         ++t->seq; t->seen[i]=true; t->sent[i]=now; v->dirty=false;
         t->cursor=(uint8_t)((i+1)%CB_SAMPLE_COUNT); return true;
     }
