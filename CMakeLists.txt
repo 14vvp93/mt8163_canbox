@@ -240,3 +240,7 @@ add_test(NAME reset_start_test COMMAND reset_start_test)
 add_executable(wwdg_test tests/wwdg_test.c)
 target_include_directories(wwdg_test PRIVATE firmware/board firmware/drivers)
 add_test(NAME wwdg_test COMMAND wwdg_test)
+
+add_executable(reverse_test tests/reverse_test.c)
+target_include_directories(reverse_test PRIVATE firmware/power)
+add_test(NAME reverse_test COMMAND reverse_test)
