@@ -5,6 +5,7 @@
 #include "../drivers/settings_flash.h"
 /* Separate authorization: board startup alone cannot authorize flash writes. */
 static volatile const bool iap_qualified=false;
+static volatile const bool iap_geometry_qualified=false;
 extern uint32_t cb_ticks(void);
 static cb_app_runtime app;
 static uint32_t read_reg(void *ctx,uint32_t addr){(void)ctx;return *(volatile uint32_t *)addr;}
@@ -35,7 +36,8 @@ void cb_integrated_entry(bool qualified){
   if(app.irq.iap_requested&&!app.health.fault){
    cb_iap_marker_state marker=cb_iap_marker_read(&io);
    if(!iap_qualified||app.watchdog_active||
-      (marker!=CB_IAP_MARKER_EMPTY&&marker!=CB_IAP_MARKER_READY)){
+      (marker!=CB_IAP_MARKER_EMPTY&&marker!=CB_IAP_MARKER_READY&&
+       !(marker==CB_IAP_MARKER_COMPLETED&&iap_geometry_qualified))){
     app.irq.iap_requested=false;
     app.irq.reset_pending=true;
    }
@@ -49,7 +51,9 @@ void cb_integrated_entry(bool qualified){
    app.steering.init.phase=CB_ADC_INIT_FAULT;
    if(update&&iap_qualified){
     cb_settings_flash flash={.io=&io,.budget=100000u,.qualified=true};
-    if(cb_iap_marker_write(&flash)){
+    bool prepared=cb_iap_marker_read(&io)!=CB_IAP_MARKER_COMPLETED||
+                  cb_iap_marker_erase(&flash,iap_geometry_qualified);
+    if(prepared&&cb_iap_marker_write(&flash)){
      __asm volatile("dsb" ::: "memory");
      write_reg(0,0xe000ed0cu,0x05fa0004u);
      __asm volatile("dsb" ::: "memory");
