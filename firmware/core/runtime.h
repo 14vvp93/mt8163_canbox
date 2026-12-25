@@ -8,8 +8,10 @@
 #include "fuel_service.h"
 #include "domain_service.h"
 #include "key_service.h"
+#include "../power/idle.h"
 typedef struct {
     cb_vehicle vehicle;
+    cb_sleep_policy sleep;
     cb_fuel_counter fuel;
     cb_fuel_service fuel_service;
     cb_domain_service domains;
@@ -25,6 +27,12 @@ typedef struct {
 } cb_runtime;
 static inline void cb_runtime_frame(void *ctx,const cb_can_frame *f) {
     cb_runtime *r=ctx;
+    cb_idle_activity(&r->sleep.idle,r->now);
+    if(!f->extended && f->id==0x285) {
+        bool valid=!f->remote && f->len==3 &&
+            (f->data[0]==0 || f->data[0]==0x40 || f->data[0]==0x60);
+        cb_sleep_ignition(&r->sleep,r->now,valid,valid && f->data[0]==0);
+    }
     if(!f->extended && f->id==0x433) {
         bool valid=!f->remote && f->len==8;
         if(r->reverse_seen && (uint32_t)(r->now-r->reverse_tick)>=CB_REVERSE_TTL_MS)
