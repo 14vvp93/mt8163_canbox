@@ -34,6 +34,7 @@ static inline void cb_irq_runtime_step(cb_irq_runtime *r,const cb_mmio *io,uint3
  cb_signal_expire(&a->vehicle.turns,now,CB_TELEMETRY_TTL);
  cb_signal_expire(&a->vehicle.ignition,now,CB_TELEMETRY_TTL);
  cb_signal_expire(&a->vehicle.coolant,now,CB_TELEMETRY_TTL);
+ cb_domains_expire(&a->vehicle,now,CB_TELEMETRY_TTL);
  bool was_ready=a->link.ready;
  cb_link_expire(&a->link,now);
  if(was_ready&&!a->link.ready) r->reset_pending=true;

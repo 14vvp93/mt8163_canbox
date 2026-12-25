@@ -26,6 +26,7 @@ static inline void cb_runtime_step(cb_runtime *r,const cb_mmio *io,uint32_t can_
     cb_signal_expire(&r->vehicle.turns,now,CB_TELEMETRY_TTL);
     cb_signal_expire(&r->vehicle.ignition,now,CB_TELEMETRY_TTL);
     cb_signal_expire(&r->vehicle.coolant,now,CB_TELEMETRY_TTL);
+ cb_domains_expire(&r->vehicle,now,CB_TELEMETRY_TTL);
     if(cb_link_poll(&r->link,io,uart_base,now,32))
         { cb_telemetry_resync(&r->telemetry,&r->samples); r->decoded.valid=false; }
     cb_decoded_offer(&r->decoded,&r->vehicle,now,r->link.ready,cb_link_enqueue,&r->link);

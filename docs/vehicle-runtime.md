@@ -1,0 +1,2 @@
+# Vehicle runtime integration
+Motion, body, trip, climate and belt candidate decoders now feed the shared vehicle state. Each domain has independent reception timestamp and validity, expires at the existing telemetry TTL, and is cleared by IRQ CAN-loss invalidation. Candidate fields are not promoted to qualified outputs by integration. Existing UART type 10 remains unchanged; domain serialization is a separate step. 501/511 deferred to future passive diagnostics. No CAN TX or physical output changes. Tests cover motion/body reception, malformed DLC and independent expiry.

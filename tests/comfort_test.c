@@ -1,3 +1,4 @@
+#include "state.h"
 #include "trip.h"
 #include "climate.h"
 #include "body.h"
@@ -14,5 +15,14 @@ int main(void) {
  f=(cb_can_frame){.id=0x460,.len=8,.data={0,0x60}};
  assert(cb_belt_decode(&f,&bits)&&bits==3);
  f.extended=true;assert(!cb_belt_decode(&f,&bits));
+ cb_vehicle v={0};
+ f=(cb_can_frame){.id=0x201,.len=8,.data={0x03,0xe8,0,0,0x01,0x2c,20}};
+ assert(cb_vehicle_decode(&v,&f,100)&&v.motion.rpm==1000&&v.motion.speed_centi==300);
+ assert(v.domain_valid==1);
+ f.len=7;assert(!cb_vehicle_decode(&v,&f,200)&&v.domain_tick[0]==100);
+ f=(cb_can_frame){.id=0x433,.len=8,.data={0x88}};
+ assert(cb_vehicle_decode(&v,&f,150)&&v.body.doors==0x88);
+ cb_domains_expire(&v,200,100);assert(v.domain_valid==2);
+ cb_domains_expire(&v,250,100);assert(v.domain_valid==0);
  return 0;
 }
