@@ -19,7 +19,10 @@ static inline bool cb_app_watchdog_start(cb_app_runtime *r,const cb_mmio *io,boo
  return true;
 }
 static inline bool cb_app_watchdog_feed(void *ctx){
- return cb_wwdg_feed((const cb_mmio *)ctx,true);
+ uint32_t mask=cb_irq_save();
+ bool fed=cb_wwdg_feed((const cb_mmio *)ctx,true);
+ cb_irq_restore(mask);
+ return fed;
 }
 static inline void cb_app_fault_stop(cb_app_runtime *r,const cb_mmio *io,uint32_t can_base){
  cb_health_fault(&r->health);

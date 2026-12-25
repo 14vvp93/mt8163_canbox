@@ -7,6 +7,8 @@ static void wr(void *c,uint32_t a,uint32_t v){(void)c;++writes;rcc[(a-CB_RCC_BAS
 int main(void){
  cb_mmio io={0,rd,wr};cb_adc_init adc={0};
  assert(!cb_board_start(&adc,&io,false,10)&&!writes);
+ assert(!cb_board_start_filtered(&adc,&io,false,10,true)&&!writes);
+ assert(!cb_board_start_filtered(&adc,&io,true,0,true)&&!writes);
  assert(!cb_reset_start(&io,false)&&!writes);
  rcc[10]=4;rcc[11]=0x80000000u;
  assert(cb_reset_start(&io,true));
