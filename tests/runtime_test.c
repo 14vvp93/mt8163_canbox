@@ -33,5 +33,12 @@ int main(void) {
     f.data[0]=80;cb_runtime_frame(&r,&f);assert(r.fuel.seen);
     f=(cb_can_frame){.id=0x285,.len=3,.data={0x40}};
     cb_runtime_frame(&r,&f);assert(!r.fuel.seen);
+    f.data[0]=0;r.now=5000;cb_runtime_frame(&r,&f);
+    assert(cb_sleep_candidate(&r.sleep,10000,false,false));
+    f.id=0x777;r.now=9000;cb_runtime_frame(&r,&f);
+    assert(!cb_sleep_candidate(&r.sleep,10000,false,false));
+    assert(cb_sleep_candidate(&r.sleep,14000,false,false));
+    f.id=0x285;f.len=2;r.now=14001;cb_runtime_frame(&r,&f);
+    assert(!cb_sleep_candidate(&r.sleep,20000,false,false));
     return 0;
 }
