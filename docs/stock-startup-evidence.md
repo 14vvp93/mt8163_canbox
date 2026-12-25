@@ -13,3 +13,5 @@ Audit run 51798908884 confirms startup at 0x08002c52..0x08002c6a: enable ADC AHB
 Clock startup now sets and verifies FLASH ACR latency field 1 after switching to HSI and before enabling PLL. Already-running stock clock is accepted only if latency reads 1; no live latency change on that path. Mock tests cover rejected write and preservation of unrelated bits. Hardware activation remains gated.
 
 WWDG driver added, not activated by runtime. APB1 gate bit 11, config 0x1fe (divider 8, window 126), reload 126. Early warning interrupt disabled by design; runtime must supply health and single-owner refresh. Conservative feed window 65..125, excluding boundary values; actual timing and inherited watchdog handling require bench qualification. No reset of running watchdog.
+
+Health refresh policy changed from 50..250 ms to 50..90 ms (engineering margin, not measured). A rejected hardware feed does not consume health evidence or advance the last-feed timestamp. Deadline violation latches fault. Runtime activation still pending.

@@ -11,9 +11,9 @@ int main(void) {
     assert(!cb_clock_stock_ready(&io,0));
     cb_health h={.last=UINT32_MAX-20};
     cb_health_mark(&h,CB_HEALTH_ALL); assert(!cb_health_feed_due(&h,10));
-    assert(cb_health_feed_due(&h,30)); assert(!cb_health_feed_due(&h,80));
-    cb_health_mark(&h,CB_HEALTH_ALL); assert(cb_health_feed_due(&h,80));
-    assert(!cb_health_feed_due(&h,331)&&h.fault);
+    assert(cb_health_feed_due(&h,30)); cb_health_fed(&h,30); assert(!cb_health_feed_due(&h,80));
+    cb_health_mark(&h,CB_HEALTH_ALL); assert(cb_health_feed_due(&h,80)); cb_health_fed(&h,80);
+    assert(!cb_health_feed_due(&h,171)&&h.fault);
     cb_health_mark(&h,CB_HEALTH_ALL); assert(!cb_health_feed_due(&h,400));
     return 0;
 }
