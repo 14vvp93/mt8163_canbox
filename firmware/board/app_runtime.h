@@ -21,12 +21,18 @@ static inline bool cb_app_watchdog_start(cb_app_runtime *r,const cb_mmio *io,boo
 static inline bool cb_app_watchdog_feed(void *ctx){
  return cb_wwdg_feed((const cb_mmio *)ctx,true);
 }
+static inline void cb_app_fault_stop(cb_app_runtime *r,const cb_mmio *io,uint32_t can_base){
+ cb_health_fault(&r->health);
+ cb_display_stop(&r->display,io,can_base,&r->irq.app.gate);
+}
 /* Foreground owner; board startup must separately qualify and enable hardware.
  * Zero-initialized state does not start ADC or enable CAN transmission. */
 static inline void cb_app_step(cb_app_runtime *r,const cb_mmio *io,uint32_t can_base,uint32_t uart_base,uint32_t adc_base,uint32_t now){
  if(r->watchdog_active){
   if(!cb_clock_stock_ready(io,CB_RCC_BASE))cb_health_fault(&r->health);
-  if(r->health.fault){cb_tx_fault(&r->irq.app.gate);return;}
+  if(r->health.fault||(uint32_t)(now-r->health.last)>CB_HEALTH_MAX_MS){
+   cb_app_fault_stop(r,io,can_base);return;
+  }
   r->health.seen=CB_HEALTH_CLOCK;
  }
  cb_steering_step(&r->steering,&r->irq.app.keys,&r->display,io,adc_base,now);
@@ -35,7 +41,7 @@ static inline void cb_app_step(cb_app_runtime *r,const cb_mmio *io,uint32_t can_
  if(r->watchdog_active){
   cb_health_mark(&r->health,CB_HEALTH_CAN|CB_HEALTH_UART|CB_HEALTH_LOOP);
   (void)cb_watchdog_service(&r->health,now,cb_app_watchdog_feed,(void *)io);
-  if(r->health.fault)cb_tx_fault(&r->irq.app.gate);
+  if(r->health.fault)cb_app_fault_stop(r,io,can_base);
  }
 }
 #endif
