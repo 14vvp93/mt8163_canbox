@@ -1,0 +1,36 @@
+#ifndef CB_PERIPHERAL_START_H
+#define CB_PERIPHERAL_START_H
+#include "board.h"
+#include "timing.h"
+#include "clock_check.h"
+#include "cortex.h"
+#include "can_init.h"
+#include "uart.h"
+enum { CB_UART_ENABLE=1u<<13, CB_UART_RX_ENABLE=1u<<2,
+ CB_UART_TX_ENABLE=1u<<3, CB_UART_RX_IRQ=1u<<5, CB_CAN_FIFO0_IRQ=1u<<1 };
+/* Caller must qualify clocks, resets, pin mux and transceiver isolation.
+ * Global interrupts must remain masked throughout this operation. */
+static inline bool cb_peripheral_start(const cb_mmio *io,bool board_ready,unsigned budget){
+ if(!board_ready||!budget||!cb_clock_stock_ready(io,CB_RCC_BASE))return false;
+ cb_nvic_disable(io,CB_IRQ_USART1);
+ cb_nvic_disable(io,CB_IRQ_CAN_RX0_CANDIDATE);
+ if(!cb_can_init_passive(io,CB_CAN_BASE,CB_CAN_BTR,budget))return false;
+ const uint32_t uart=CB_USART1_BASE;
+ io->write(io->ctx,uart+0x0c,0);
+ io->write(io->ctx,uart+0x10,0);
+ io->write(io->ctx,uart+0x14,0);
+ io->write(io->ctx,uart+CB_UART_BRR,cb_uart_divider(CB_APB2_HZ,CB_UART_BPS));
+ if(io->read(io->ctx,uart+CB_UART_BRR)!=1875u)return false;
+ io->write(io->ctx,uart+0x0c,CB_UART_ENABLE|CB_UART_RX_ENABLE|CB_UART_TX_ENABLE);
+ (void)io->read(io->ctx,uart+CB_UART_STS);
+ (void)io->read(io->ctx,uart+CB_UART_DAT);
+ cb_nvic_clear(io,CB_IRQ_USART1);
+ cb_nvic_clear(io,CB_IRQ_CAN_RX0_CANDIDATE);
+ if(!cb_systick_start(io,CB_SYS_HZ))return false;
+ cb_update(io,uart+0x0c,CB_UART_RX_IRQ,CB_UART_RX_IRQ);
+ io->write(io->ctx,CB_CAN_BASE+CB_CAN_IER,CB_CAN_FIFO0_IRQ);
+ cb_nvic_enable(io,CB_IRQ_USART1);
+ cb_nvic_enable(io,CB_IRQ_CAN_RX0_CANDIDATE);
+ return true;
+}
+#endif

@@ -216,3 +216,7 @@ target_include_directories(steering_service_test PRIVATE protocol firmware/board
 target_compile_options(steering_service_test PRIVATE -fsanitize=undefined)
 target_link_options(steering_service_test PRIVATE -fsanitize=undefined)
 add_test(NAME steering_service_test COMMAND steering_service_test)
+
+add_executable(peripheral_start_test tests/peripheral_start_test.c)
+target_include_directories(peripheral_start_test PRIVATE firmware/board firmware/drivers)
+add_test(NAME peripheral_start_test COMMAND peripheral_start_test)
