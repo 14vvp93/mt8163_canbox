@@ -14,3 +14,7 @@ arm-none-eabi-size /tmp/startup.elf
 python3 tools/check_memory.py /tmp/startup.elf
 find /tmp -maxdepth 1 -name '*.su' -print -exec cat {} +
 arm-none-eabi-objdump -h /tmp/startup.elf
+
+arm-none-eabi-gcc -std=gnu11 -mcpu=cortex-m4 -mthumb -ffreestanding -fstack-usage -Wall -Wextra -Werror -Os -ffunction-sections -fdata-sections -Iprotocol -Ifirmware/board -Ifirmware/drivers -Ifirmware/core -Ifirmware/vehicle -Ifirmware/display -Ifirmware/safety -nostartfiles -Wl,--gc-sections,--build-id=none -T firmware/board/probe.ld firmware/board/startup.c firmware/board/app_link_probe.c protocol/codec.c -o /tmp/app-link-probe.elf
+python3 tools/check_memory.py /tmp/app-link-probe.elf
+arm-none-eabi-objdump -h /tmp/app-link-probe.elf

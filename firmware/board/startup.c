@@ -19,10 +19,13 @@ void Reset_Handler(void) {
     cb_entry();
     Default_Handler();
 }
+void USART1_IRQHandler(void) __attribute__((weak,alias("Default_Handler")));
+void CAN_RX0_IRQHandler(void) __attribute__((weak,alias("Default_Handler")));
 typedef void (*handler)(void);
 __attribute__((section(".vectors"),used))
 const handler cb_vectors[128]={
     [0]=(handler)&__stack_top,[1]=Reset_Handler,
     [2 ... 6]=Default_Handler,[11]=Default_Handler,[12]=Default_Handler,
-    [14]=Default_Handler,[15]=SysTick_Handler,[16 ... 127]=Default_Handler
+    [14]=Default_Handler,[15]=SysTick_Handler,[16 ... 52]=Default_Handler,[53]=USART1_IRQHandler,
+    [54 ... 69]=Default_Handler,[70]=CAN_RX0_IRQHandler,[71 ... 127]=Default_Handler
 };
