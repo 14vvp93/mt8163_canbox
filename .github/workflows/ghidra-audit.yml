@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'tools/ghidra/OutputAudit.py'
+      - 'tools/ghidra/OutputAudit.java'
       - '.github/workflows/ghidra-audit.yml'
 permissions:
   contents: read
@@ -35,8 +35,8 @@ jobs:
           set -euo pipefail
           headless=$(find /tmp/ghidra -name analyzeHeadless -type f -print -quit)
           mkdir -p /tmp/project
-          "$headless" /tmp/project canbox -import /tmp/full-flash.bin -loader BinaryLoader -loader-baseAddr 0x08000000 -processor ARM:LE:32:Cortex -analysisTimeoutPerFile 600 -scriptPath "$GITHUB_WORKSPACE/tools/ghidra" -postScript OutputAudit.py "$GITHUB_WORKSPACE/output-audit.txt" -deleteProject
-          test -s output-audit.txt
+          "$headless" /tmp/project canbox -import /tmp/full-flash.bin -loader BinaryLoader -loader-baseAddr 0x08000000 -processor ARM:LE:32:Cortex -analysisTimeoutPerFile 600 -scriptPath "$GITHUB_WORKSPACE/tools/ghidra" -postScript OutputAudit.java "$GITHUB_WORKSPACE/output-audit.txt" -deleteProject
+          grep -q '^AUDIT COMPLETE' output-audit.txt
           cat output-audit.txt
       - uses: actions/upload-artifact@v6
         if: always()

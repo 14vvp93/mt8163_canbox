@@ -1,0 +1,72 @@
+// Headless GPIO and status audit.
+import ghidra.app.script.GhidraScript;
+import ghidra.app.decompiler.DecompInterface;
+import ghidra.program.model.address.Address;
+import ghidra.program.model.listing.Function;
+import ghidra.program.model.symbol.Reference;
+import java.math.BigInteger;
+import java.io.PrintWriter;
+import java.util.TreeMap;
+
+public class OutputAudit extends GhidraScript {
+    private final TreeMap<String, Function> functions = new TreeMap<>();
+    private void collect(Function f) {
+        if (f != null && f.getEntryPoint().getOffset() >= 0x08002800)
+            functions.put(f.getEntryPoint().toString(), f);
+    }
+    private void refs(Address a, PrintWriter out) {
+        for (Reference ref : getReferencesTo(a)) {
+            out.println("  " + ref.getFromAddress() + " " + ref.getReferenceType());
+            collect(getFunctionContaining(ref.getFromAddress()));
+        }
+    }
+    public void run() throws Exception {
+        long[] anchors = {0x0800295c,0x080064a6,0x080064aa,0x080038a8,
+            0x08003a28,0x08003852,0x0800357c,0x080053d8};
+        long[] targets = {0x200000eb,0x200000ec,0x200000ed,0x200003ec,
+            0x40010818,0x40010c18,0x40011018,0x40010828,0x40010c28,0x40011028};
+        var ctx = currentProgram.getProgramContext();
+        var thumb = ctx.getRegister("TMode");
+        for (long n : anchors) {
+            Address a = toAddr(n);
+            if (getInstructionAt(a) == null) {
+                if (thumb != null) ctx.setValue(thumb,a,a,BigInteger.ONE);
+                disassemble(a);
+            }
+            Function f = getFunctionAt(a);
+            if (f == null) f = createFunction(a,null);
+            collect(f);
+        }
+        try (PrintWriter out = new PrintWriter(getScriptArgs()[0])) {
+            out.println("Image base: " + currentProgram.getImageBase());
+            for (long n : anchors) { out.println("Target " + toAddr(n)); refs(toAddr(n),out); }
+            for (long n : targets) { out.println("Target " + toAddr(n)); refs(toAddr(n),out); }
+            var mem = currentProgram.getMemory();
+            for (long n=0x08002800;n<0x08020000;n+=4) {
+                long v = Integer.toUnsignedLong(mem.getInt(toAddr(n)));
+                if ((v>=0x200000c0 && v<=0x200000ef) ||
+                    (v>=0x40010800 && v<0x40010840) ||
+                    (v>=0x40010c00 && v<0x40010c40) ||
+                    (v>=0x40011000 && v<0x40011040)) {
+                    out.printf("Literal %08x = %08x%n",n,v);
+                    refs(toAddr(n),out);
+                }
+            }
+            DecompInterface d = new DecompInterface();
+            try {
+                if (!d.openProgram(currentProgram)) throw new Exception("Decompiler open failed");
+                int count=0;
+                for (Function f : functions.values()) {
+                    out.println("\nFUNCTION " + f.getEntryPoint() + " " + f.getName());
+                    var res = d.decompileFunction(f,30,monitor);
+                    if (res.decompileCompleted()) {
+                        out.println(res.getDecompiledFunction().getC());
+                        count++;
+                    } else out.println("Decompile failed: " + res.getErrorMessage());
+                }
+                if (count == 0) throw new Exception("No functions decompiled");
+                out.println("AUDIT COMPLETE " + count);
+            } finally { d.dispose(); }
+        }
+    }
+}
