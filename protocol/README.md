@@ -10,3 +10,6 @@ Host HELLO 0x01 empty payload; device HELLO response echoes sequence and carries
 
 ## Experimental fuel counter 0x16
 13 bytes: continuity flag u8 (baseline present, not proof of calibrated fuel), cumulative raw steps u32 LE, discontinuity count u32 LE, last sample tick u32 LE. All counters volatile since boot, modulo 2^32. Snapshot every 500 ms while linked, immediate eligibility after HELLO; sequence advances only on enqueue success. Host must rebaseline on reconnect, reset or gap change; no rate across discontinuity. Calibration belongs to Android (experimental 0.222 ml/step). No physical output or CAN TX.
+
+## Domain snapshots
+All multi-byte fields LE. Invalid fields zero; candidate semantics remain experimental. 17 (6 bytes): validity bits RPM/speed/pedal, RPM u16, speed centi u16, pedal raw u8. 11 (6): validity bits body/belts, door mask, raw 433 B3, ambient i16, raw belt bits. 12 (6): validity bits frame/setpoint/airflow, raw flags, fan, half-degree candidate, airflow code, ambient-selected flag. 13 (9): validity bits instant/average/range/frame, instant u16, average u16, range u16, average speed raw, units raw. Shared round robin sequence, at most one domain offer per 50 ms, refresh 500 ms, resync on HELLO. 14 reserved. No physical outputs. Bandwidth not yet measured; raw samples remain enabled during development.

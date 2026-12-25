@@ -6,10 +6,12 @@
 #include "link.h"
 #include "decoded_service.h"
 #include "fuel_service.h"
+#include "domain_service.h"
 typedef struct {
     cb_vehicle vehicle;
     cb_fuel_counter fuel;
     cb_fuel_service fuel_service;
+    cb_domain_service domains;
     cb_samples samples;
     cb_telemetry telemetry;
     cb_decoded_service decoded;
@@ -40,9 +42,10 @@ static inline void cb_runtime_step(cb_runtime *r,const cb_mmio *io,uint32_t can_
     cb_signal_expire(&r->vehicle.coolant,now,CB_TELEMETRY_TTL);
  cb_domains_expire(&r->vehicle,now,CB_TELEMETRY_TTL);
     if(cb_link_poll(&r->link,io,uart_base,now,32))
-        { cb_telemetry_resync(&r->telemetry,&r->samples); r->decoded.valid=false; r->fuel_service.attempted=false; }
+        { cb_telemetry_resync(&r->telemetry,&r->samples); r->decoded.valid=false; r->fuel_service.attempted=false; r->domains.valid=0; }
     cb_decoded_offer(&r->decoded,&r->vehicle,now,r->link.ready,cb_link_enqueue,&r->link);
-    cb_fuel_offer(&r->fuel_service,&r->fuel,now,r->link.ready,cb_link_enqueue,&r->link);
+    cb_domain_offer(&r->domains,&r->vehicle,now,r->link.ready,cb_link_enqueue,&r->link);
+ cb_fuel_offer(&r->fuel_service,&r->fuel,now,r->link.ready,cb_link_enqueue,&r->link);
     cb_telemetry_offer(&r->telemetry,&r->samples,now,r->link.ready,cb_link_enqueue,&r->link);
 }
 #endif
