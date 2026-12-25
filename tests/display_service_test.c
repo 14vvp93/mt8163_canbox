@@ -19,5 +19,16 @@ int main(void){
  cb_display_event(&s,(cb_key_event){.released=CB_KEY_MODE,.lost=true},1800);assert(s.pending==CB_TRIP_EXIT&&!s.control.held);
  cb_display_step(&s,&io,0,&g,216);assert(s.tx.pending&&!s.schedule.active);
  cb_display_step(&s,&io,0,&g,296);assert(s.fault&&g.fault&&!s.schedule.enabled);
+ s=(cb_display_service){0};g=(cb_tx_gate){.active=true,.qualified=true};
+ cb_trip_schedule_start(&s.schedule,0);s.schedule.startup=2;
+ cb_display_event(&s,(cb_key_event){.pressed=CB_KEY_MODE},0);
+ assert(s.control.held==CB_KEY_MODE);
+ cb_display_event(&s,(cb_key_event){.released=CB_KEY_MODE},1500);
+ assert(s.pending==CB_TRIP_ENTER);
+ cb_display_action(&s,CB_TRIP_PAGE);assert(s.fault);
+ cb_display_step(&s,&io,0,&g,1501);assert(g.fault&&!s.schedule.enabled);
+ s=(cb_display_service){0};cb_trip_schedule_start(&s.schedule,0);
+ cb_display_action(&s,CB_TRIP_ENTER);assert(s.pending==CB_TRIP_ENTER);
+ cb_display_action(&s,CB_TRIP_EXIT);assert(s.pending==CB_TRIP_EXIT&&!s.fault);
  return 0;
 }
