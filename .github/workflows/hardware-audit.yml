@@ -53,6 +53,19 @@ jobs:
                           break
           print('Raw disassembly candidates only; absence is not proof of no sleep.')
           PY
+      - name: Stock IAP erase and program call targets
+        run: |
+          arm-none-eabi-objdump -D -b binary -m arm -M force-thumb --adjust-vma=0x08000000 --start-address=0x08001800 --stop-address=0x08001830 /tmp/full-flash.bin | tee iap-flash.txt
+          python3 - <<'PY' | tee -a iap-flash.txt
+          import re, subprocess
+          from pathlib import Path
+          calls=Path('iap-flash.txt').read_text()
+          for target in sorted(set(re.findall(r'\bbl\s+([0-9a-f]+)',calls))):
+              addr=int(target,16)
+              if not 0x08000000<=addr<0x08002800: continue
+              subprocess.run(['arm-none-eabi-objdump','-D','-b','binary','-m','arm','-M','force-thumb','--adjust-vma=0x08000000',f'--start-address={addr:#x}',f'--stop-address={addr+192:#x}','/tmp/full-flash.bin'],check=True)
+          PY
+          cat iap-flash.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Memory and watchdog evidence
         run: |
           set -o pipefail
@@ -78,6 +91,7 @@ jobs:
           name: hardware-audit
           retention-days: 30
           path: |
+            iap-flash.txt
             gpio.txt
             startup.txt
             references.txt
