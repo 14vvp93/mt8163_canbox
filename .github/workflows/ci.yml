@@ -1,10 +1,14 @@
 name: Firmware CI
 on: [push, pull_request, workflow_dispatch]
+concurrency:
+  group: firmware-ci-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   foundation:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       code: ${{ steps.scope.outputs.code }}
     steps:
@@ -26,18 +30,27 @@ jobs:
     needs: foundation
     if: needs.foundation.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
       - run: cmake -S . -B build -G Ninja
       - run: cmake --build build --parallel 2
-      - run: ctest --test-dir build --output-on-failure --parallel 2
+      - run: ctest --test-dir build --output-on-failure --parallel 2 --output-junit tests.xml
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: host-test-results
+          path: build/tests.xml
+          retention-days: 7
+          if-no-files-found: warn
   arm:
     needs: foundation
     if: needs.foundation.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         id: toolchain
         with:
           path: ~/arm-toolchain

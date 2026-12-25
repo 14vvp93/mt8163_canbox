@@ -12,6 +12,7 @@ permissions:
 jobs:
   inventory:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
       - name: Fetch pinned image
@@ -38,6 +39,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: hardware-audit
+          retention-days: 30
           path: |
             references.txt
             memory.txt

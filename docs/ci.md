@@ -1,3 +1,5 @@
 # Firmware CI
 
 One workflow with foundation, host and ARM jobs. Host tests use CMake/Ninja and CTest; all 32 existing host commands retain their sanitizer flags. ARM commands are preserved in tools/arm_check.sh. ARM GNU 14.2.Rel1 is pinned by release and cached; archive checksum verification remains a follow-up before release. Documentation-only pushes run foundation checks; PRs and manual runs always run full checks. Audit workflows remain independent. No flashable artifact is produced.
+
+CI run 51707854011 passed all three jobs (foundation 4 s, host 8 s, ARM 19 s; 29 s overall job span). Added cancellation of superseded runs, job deadlines, JUnit artifacts (7 days), stack usage reports and startup probe memory budget checks. Audit artifacts retained 30 days; vehicle capture checkout is shallow and pinned. Dependabot checks GitHub Actions monthly. Memory budget is link-only, not a full application or hardware qualification. Stack reports are per function, not whole call-chain bounds. Static analysis and verified toolchain archive digest remain follow-up work.

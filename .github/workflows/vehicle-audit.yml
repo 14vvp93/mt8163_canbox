@@ -10,17 +10,22 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
       - name: Retrieve pinned capture archive
         run: |
-          git clone --no-checkout https://github.com/14vvp93/mt8163_canbus.git /tmp/reference
-          git -C /tmp/reference checkout d3259d47ec9b751276d6289e1ab2ff789207048e -- research/captures
+          git init /tmp/reference
+          git -C /tmp/reference remote add origin https://github.com/14vvp93/mt8163_canbus.git
+          git -C /tmp/reference fetch --depth=1 --filter=blob:none origin d3259d47ec9b751276d6289e1ab2ff789207048e
+          git -C /tmp/reference checkout FETCH_HEAD -- research/captures
       - name: Audit passive signals
         run: |
+          set -o pipefail
           python3 tools/audit_vehicle_captures.py /tmp/reference/research/captures | tee vehicle-audit.txt
           cat vehicle-audit.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
         with:
           name: vehicle-audit
           path: vehicle-audit.txt
+          retention-days: 30
