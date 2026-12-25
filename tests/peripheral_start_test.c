@@ -1,4 +1,5 @@
 #include "board_start.h"
+#include "app_runtime.h"
 #include <assert.h>
 static unsigned writes;
 static uint32_t rcc[32],gpio[32],adc[32];
@@ -55,5 +56,18 @@ int main(void){
  assert(cb_board_start(&state,&io,true,10));
  assert(state.phase==CB_ADC_INIT_POWER);
  assert(adc[CB_ADC_CTRL2/4]&CB_ADC_ON);
+ cb_app_runtime app={0};
+ app.irq.app.gate=(cb_tx_gate){.qualified=true,.active=true};
+ app.irq.app.reverse_seen=true;
+ app.irq.app.link.reverse.active=true;
+ app.display.schedule.enabled=true;
+ assert(cb_app_clock_guard(&app,&io,CB_CAN_BASE));
+ cfg=0;
+ assert(!cb_app_clock_guard(&app,&io,CB_CAN_BASE));
+ assert(app.health.fault&&!cb_tx_allowed(&app.irq.app.gate));
+ assert(!app.irq.app.reverse_seen&&!app.irq.app.link.reverse.active);
+ assert(app.display.fault&&!app.display.schedule.enabled);
+ cfg=0x00073c0fu;before=writes;
+ assert(!cb_app_clock_guard(&app,&io,CB_CAN_BASE)&&writes==before);
  return 0;
 }
