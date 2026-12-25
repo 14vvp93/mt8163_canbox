@@ -1,4 +1,5 @@
 #include "runtime.h"
+#include "../firmware/core/iap_entry.h"
 #include <assert.h>
 typedef struct { uint32_t regs[256]; } mock;
 static uint32_t rd(void *ctx,uint32_t a) { return ((mock*)ctx)->regs[a/4]; }
@@ -40,5 +41,19 @@ int main(void) {
     assert(cb_sleep_candidate(&r.sleep,14000,false,false));
     f.id=0x285;f.len=2;r.now=14001;cb_runtime_frame(&r,&f);
     assert(!cb_sleep_candidate(&r.sleep,20000,false,false));
+    cb_iap_entry e={0};
+    assert(!cb_iap_byte(&e,0xd9,0));
+    assert(!cb_iap_byte(&e,0x46,1));
+    assert(!cb_iap_byte(&e,0x8c,2));
+    assert(cb_iap_byte(&e,0xee,3));
+    assert(!cb_iap_byte(&e,0xd9,4));
+    assert(!cb_iap_byte(&e,0x46,105));
+    assert(!cb_iap_byte(&e,0x8c,106));
+    assert(!cb_iap_byte(&e,0xee,107));
+    assert(!cb_iap_byte(&e,0xd9,108));
+    assert(!cb_iap_byte(&e,0xd9,109));
+    assert(!cb_iap_byte(&e,0x46,110));
+    assert(!cb_iap_byte(&e,0x8c,111));
+    assert(cb_iap_byte(&e,0xee,112));
     return 0;
 }
