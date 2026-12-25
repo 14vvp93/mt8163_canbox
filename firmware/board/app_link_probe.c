@@ -32,6 +32,14 @@ void cb_integrated_entry(bool qualified){
  __asm volatile("cpsie i" ::: "memory");
  for(;;){
   cb_app_step(&app,&io,CB_CAN_BASE,CB_USART1_BASE,CB_ADC_BASE,cb_ticks());
+  if(app.irq.iap_requested&&!app.health.fault){
+   cb_iap_marker_state marker=cb_iap_marker_read(&io);
+   if(!iap_qualified||app.watchdog_active||
+      (marker!=CB_IAP_MARKER_EMPTY&&marker!=CB_IAP_MARKER_READY)){
+    app.irq.iap_requested=false;
+    app.irq.reset_pending=true;
+   }
+  }
   if(app.health.fault||app.irq.iap_requested){
    bool update=app.irq.iap_requested&&!app.health.fault&&!app.watchdog_active;
    __asm volatile("cpsid i" ::: "memory");
