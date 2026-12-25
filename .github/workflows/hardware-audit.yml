@@ -28,6 +28,31 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y binutils-arm-none-eabi
           arm-none-eabi-objdump -D -b binary -m arm -M force-thumb --adjust-vma=0x08000000 /tmp/full-flash.bin > disassembly.txt
+      - name: Stock low-power instruction and register candidates
+        run: |
+          python3 - <<'PY'
+          import re, struct
+          from pathlib import Path
+          data=Path('/tmp/full-flash.bin').read_bytes()
+          lines=Path('disassembly.txt').read_text().splitlines()
+          regions=((0x40007000,0x40007040,'PWR'),(0xe000ed10,0xe000ed14,'SCR'),(0x40006400,0x40006420,'CAN'),(0x40021000,0x40021048,'RCC'))
+          refs={}
+          for off in range(0,len(data)-3,4):
+              v=struct.unpack_from('<I',data,off)[0]
+              for lo,hi,name in regions:
+                  if lo<=v<hi and v%4==0: refs[0x08000000+off]=(name,v)
+          for i,line in enumerate(lines):
+              m=re.match(r'\s*([0-9a-f]+):',line)
+              if not m or not 0x08000000<=int(m[1],16)<0x0801f000: continue
+              if re.search(r'\b(?:wfi|wfe|sev)\b',line):
+                  print('WAIT candidate:', '\n'.join(lines[max(0,i-8):i+9]))
+              if re.search(r'\bldr(?:\.w|\.n)?\b',line):
+                  for token in re.findall(r'\b(?:0x)?0?8[0-9a-f]{6}\b',line.lower()):
+                      if int(token,16) in refs:
+                          print('REGISTER candidate:',refs[int(token,16)],'\n'.join(lines[max(0,i-3):i+20]))
+                          break
+          print('Raw disassembly candidates only; absence is not proof of no sleep.')
+          PY
       - name: Memory and watchdog evidence
         run: |
           set -o pipefail
