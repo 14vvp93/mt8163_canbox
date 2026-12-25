@@ -1,5 +1,7 @@
 #include "app_runtime.h"
 #include "board.h"
+#include "board_start.h"
+#include "../storage/settings_log.h"
 extern uint32_t cb_ticks(void);
 static cb_app_runtime app;
 static uint32_t read_reg(void *ctx,uint32_t addr){(void)ctx;return *(volatile uint32_t *)addr;}
@@ -12,10 +14,28 @@ void USART1_IRQHandler(void){
 void CAN_RX0_IRQHandler(void){
  cb_irq_can_receive(&app.irq.rx,&io,CB_CAN_BASE,cb_ticks());
 }
-/* Link-only: interrupts remain masked and no peripherals are activated. */
-void cb_entry(void){
+static bool read_settings(void *ctx,uint32_t addr,uint8_t *out,unsigned n){
+ (void)ctx;
+ if(!cb_flash_settings_range(addr,n))return false;
+ for(unsigned i=0;i<n;++i)out[i]=*(const volatile uint8_t *)(addr+i);
+ return true;
+}
+/* Integration path is compiled but not authorized by the link probe. */
+void cb_integrated_entry(bool qualified){
+ if(!qualified)goto stop;
+ cb_settings_scan scan;
+ if(!cb_settings_load(read_settings,0,&app.irq.app.link.reverse,&scan))goto stop;
+ if(!cb_board_start(&app.steering.init,&io,true,100000u))goto stop;
+ __asm volatile("cpsie i" ::: "memory");
  for(;;){
-  cb_app_step(&app,&io,CB_CAN_BASE,CB_USART1_BASE,0x40020800u,cb_ticks());
+  cb_app_step(&app,&io,CB_CAN_BASE,CB_USART1_BASE,CB_ADC_BASE,cb_ticks());
   __asm volatile("wfi");
  }
+stop:
+ __asm volatile("cpsid i" ::: "memory");
+ for(;;)__asm volatile("wfi");
 }
+/* Volatile false keeps the integration path in the ARM link check.
+ * No deployment authorization exists in this image. */
+static volatile const bool qualified=false;
+void cb_entry(void){cb_integrated_entry(qualified);}
