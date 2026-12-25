@@ -1,2 +1,4 @@
 # Display service
 Isolated integration of gesture controller, scheduler and candidate mailbox driver. Explicit start and qualified active gate required; default state does nothing. Single pending action, exit supersedes pending action, second non-exit action latches fault instead of silently losing commands. Input loss cancels gesture and requests exit. TX completion advances scheduler, timeout requests abort and latches fault. No runtime or ADC wiring yet. Caller must supply fresh key events and cancel on stale input. Pending action age and logical/physical menu synchronization need qualification before runtime integration. Mock tests cover startup, cancellation and timeout. No physical CAN TX enabled.
+
+Key events now carry explicit loss indication. Unknown or stale samples cancel gestures, never execute release actions. UART suppresses synthetic edges and reports continuity loss. Runtime must route the same sampled event to both consumers before ticking gestures.

@@ -10,6 +10,7 @@ typedef struct {
  bool dirty,attempted,loss;
 } cb_key_service;
 static inline void cb_key_service_event(cb_key_service *s,cb_key_event e) {
+ if(e.lost){s->loss=true;s->dirty=true;s->pending=(cb_key_event){0};return;}
  if(!e.pressed&&!e.released) return;
  if(s->dirty) { s->loss=true;s->pending=(cb_key_event){0}; }
  else s->pending=e;

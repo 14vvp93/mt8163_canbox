@@ -14,9 +14,9 @@ static inline cb_key cb_key_classify(uint16_t adc,const cb_key_band *bands,unsig
  return result;
 }
 typedef struct { cb_key stable,candidate; uint32_t since,last; bool initialized; } cb_keys;
-typedef struct { cb_key released,pressed; } cb_key_event;
+typedef struct { cb_key released,pressed; bool lost; } cb_key_event;
 static inline cb_key_event cb_keys_cancel(cb_keys *s) {
- cb_key_event e={s->stable,CB_KEY_NONE};*s=(cb_keys){0};return e;
+ cb_key_event e={.released=s->stable,.lost=true};*s=(cb_keys){0};return e;
 }
 /* Caller samples periodically; unknown input cancels immediately. */
 static inline cb_key_event cb_keys_sample(cb_keys *s,cb_key key,uint32_t now) {

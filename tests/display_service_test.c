@@ -16,7 +16,7 @@ int main(void){
  regs[CB_TX_TSR/4]=CB_TX_RQCP|CB_TX_OK|CB_TX_EMPTY;
  cb_display_step(&s,&io,0,&g,214);assert(s.schedule.startup==2);
  cb_display_key(&s,CB_KEY_MODE,true,215);
- cb_display_input_lost(&s);assert(s.pending==CB_TRIP_EXIT&&!s.control.held);
+ cb_display_event(&s,(cb_key_event){.released=CB_KEY_MODE,.lost=true},1800);assert(s.pending==CB_TRIP_EXIT&&!s.control.held);
  cb_display_step(&s,&io,0,&g,216);assert(s.tx.pending&&!s.schedule.active);
  cb_display_step(&s,&io,0,&g,296);assert(s.fault&&g.fault&&!s.schedule.enabled);
  return 0;

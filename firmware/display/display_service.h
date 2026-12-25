@@ -38,6 +38,12 @@ static inline void cb_display_input_lost(cb_display_service *s) {
  cb_trip_cancel(&s->control);
  if(s->schedule.enabled&&!s->fault){s->control.mode=CB_TRIP_IDLE;s->pending=CB_TRIP_EXIT;}
 }
+/* Loss must take precedence over synthetic release edges. */
+static inline void cb_display_event(cb_display_service *s,cb_key_event e,uint32_t now) {
+ if(e.lost){cb_display_input_lost(s);return;}
+ if(e.released)cb_display_key(s,e.released,false,now);
+ if(e.pressed)cb_display_key(s,e.pressed,true,now);
+}
 static inline void cb_display_step(cb_display_service *s,const cb_mmio *io,uint32_t base,cb_tx_gate *gate,uint32_t now) {
  if(!s->schedule.enabled&&!s->fault)return;
  if(s->fault||!cb_tx_allowed(gate)||cb_can_bus_off(io,base)){
