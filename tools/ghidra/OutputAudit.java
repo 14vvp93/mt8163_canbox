@@ -24,7 +24,7 @@ public class OutputAudit extends GhidraScript {
         long[] anchors = {0x0800295c,0x080064a6,0x080064aa,0x080038a8,
             0x08003a28,0x08003850,0x0800357c,0x080053d8,
             0x08002948,0x080029e4,0x08002a08,0x08002a60,0x08004ca0,0x08004f60,0x08004f88,0x08004ccc,
-            0x080039c4,0x080039e2,0x08002cac,0x08007624,0x080077cc,0x08007880};
+            0x080039c4,0x080039e2,0x08002cac,0x08007624,0x080077cc,0x08007880,0x08005e50,0x08005e88,0x08005f34,0x08005f6c,0x08005fe6,0x08002be4,0x08002c50};
         long[] targets = {0x200000eb,0x200000ec,0x200000ed,0x200003ec,
             0x40010818,0x40010c18,0x40011018,0x40010828,0x40010c28,0x40011028};
         var ctx = currentProgram.getProgramContext();
@@ -181,6 +181,18 @@ public class OutputAudit extends GhidraScript {
                     refs(toAddr(n),out);
                 }
             }
+            for(long n:new long[]{0x08005f2c,0x08005f30,0x08002ca4,0x08002ca8})
+                out.printf("QUALIFICATION WORD %08x = %08x%n",n,memory.getInt(toAddr(n)));
+            for(long n=0x08002800;n<0x08007d2c;n+=4) {
+                long v=Integer.toUnsignedLong(memory.getInt(toAddr(n)));
+                if(v>=0x08008000 && v<0x08020000) {
+                    out.printf("FLASH REGION LITERAL %08x = %08x%n",n,v);
+                    refs(toAddr(n),out);
+                }
+            }
+            // Collect callers of ADC and EXTI functions for input provenance.
+            for(long n:new long[]{0x08002be4,0x08005e50,0x08005f34,0x08005fe6})
+                refs(toAddr(n),out);
             DecompInterface d = new DecompInterface();
             try {
                 if (!d.openProgram(currentProgram)) throw new Exception("Decompiler open failed");
