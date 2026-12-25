@@ -61,7 +61,7 @@ jobs:
           /tmp/candidates_test
           cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Ifirmware/drivers -Ifirmware/vehicle tests/fuel_counter_test.c -o /tmp/fuel_counter_test
           /tmp/fuel_counter_test
-          cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Ifirmware/drivers -Ifirmware/vehicle tests/comfort_test.c -o /tmp/comfort_test
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Iprotocol -Ifirmware/drivers -Ifirmware/vehicle tests/comfort_test.c -o /tmp/comfort_test
           /tmp/comfort_test
       - name: Link startup probe (not flashable)
         run: |
