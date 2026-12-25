@@ -45,28 +45,28 @@ public class OutputAudit extends GhidraScript {
         StringBuilder dispatch = new StringBuilder();
         // Decode the verified scatter-load stream, with strict bounds.
         byte[] ram = new byte[0x5f4];
-        long src=0x08007b7c;
-        int dst=0;
-        while(dst<ram.length) {
-            int tag=memory.getByte(toAddr(src++))&255;
+        long packedPos=0x08007b7c;
+        int ramPos=0;
+        while(ramPos<ram.length) {
+            int tag=memory.getByte(toAddr(packedPos++))&255;
             int literal=tag&7;
-            if(literal==0) literal=memory.getByte(toAddr(src++))&255;
+            if(literal==0) literal=memory.getByte(toAddr(packedPos++))&255;
             int count=tag>>>4;
-            if(count==0) count=memory.getByte(toAddr(src++))&255;
-            if(literal==0 || src+literal-1>0x08007d2c || dst+literal-1>ram.length)
+            if(count==0) count=memory.getByte(toAddr(packedPos++))&255;
+            if(literal==0 || packedPos+literal-1>0x08007d2c || ramPos+literal-1>ram.length)
                 throw new Exception("Invalid scatter literal");
-            for(int i=1;i<literal;i++) ram[dst++]=memory.getByte(toAddr(src++));
+            for(int i=1;i<literal;i++) ram[ramPos++]=memory.getByte(toAddr(packedPos++));
             int distance=0;
             if((tag&8)!=0) {
-                distance=memory.getByte(toAddr(src++))&255;
+                distance=memory.getByte(toAddr(packedPos++))&255;
                 count+=2;
-                if(distance==0 || distance>dst) throw new Exception("Invalid scatter distance");
+                if(distance==0 || distance>ramPos) throw new Exception("Invalid scatter distance");
             }
-            if(src>0x08007d2c || dst+count>ram.length) throw new Exception("Invalid scatter extent");
-            for(int i=0;i<count;i++) { ram[dst]=(distance==0?0:ram[dst-distance]); dst++; }
+            if(packedPos>0x08007d2c || ramPos+count>ram.length) throw new Exception("Invalid scatter extent");
+            for(int i=0;i<count;i++) { ram[ramPos]=(distance==0?0:ram[ramPos-distance]); ramPos++; }
         }
         var rb=java.nio.ByteBuffer.wrap(ram).order(java.nio.ByteOrder.LITTLE_ENDIAN);
-        dispatch.append(String.format("SRAM decoded %d bytes, source end %08x%n",dst,src));
+        dispatch.append(String.format("SRAM decoded %d bytes, source end %08x%n",ramPos,packedPos));
         for(int off=0x574;off+8<=ram.length;off+=8) {
             long id=Integer.toUnsignedLong(rb.getInt(off));
             long ptr=Integer.toUnsignedLong(rb.getInt(off+4));
