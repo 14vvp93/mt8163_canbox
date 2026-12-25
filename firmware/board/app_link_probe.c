@@ -2,6 +2,9 @@
 #include "board.h"
 #include "board_start.h"
 #include "../storage/settings_log.h"
+#include "../drivers/settings_flash.h"
+/* Separate authorization: board startup alone cannot authorize flash writes. */
+static volatile const bool iap_qualified=false;
 extern uint32_t cb_ticks(void);
 static cb_app_runtime app;
 static uint32_t read_reg(void *ctx,uint32_t addr){(void)ctx;return *(volatile uint32_t *)addr;}
@@ -30,11 +33,20 @@ void cb_integrated_entry(bool qualified){
  for(;;){
   cb_app_step(&app,&io,CB_CAN_BASE,CB_USART1_BASE,CB_ADC_BASE,cb_ticks());
   if(app.health.fault||app.irq.iap_requested){
+   bool update=app.irq.iap_requested&&!app.health.fault&&!app.watchdog_active;
    __asm volatile("cpsid i" ::: "memory");
    cb_app_fault_stop(&app,&io,CB_CAN_BASE);
    cb_peripheral_stop(&io);
    cb_update(&io,CB_ADC_BASE+CB_ADC_CTRL2,CB_ADC_ON|CB_ADC_START,0);
    app.steering.init.phase=CB_ADC_INIT_FAULT;
+   if(update&&iap_qualified){
+    cb_settings_flash flash={.io=&io,.budget=100000u,.qualified=true};
+    if(cb_iap_marker_write(&flash)){
+     __asm volatile("dsb" ::: "memory");
+     write_reg(0,0xe000ed0cu,0x05fa0004u);
+     __asm volatile("dsb" ::: "memory");
+    }
+   }
    goto stop;
   }
   __asm volatile("wfi");
