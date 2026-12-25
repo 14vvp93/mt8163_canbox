@@ -33,3 +33,15 @@ if not count:
     raise SystemExit("No references matched; inspect disassembler format")
 print(f"Matched {count} references")
 print("\nCandidates only: verify instruction boundaries, register dataflow and reachability.")
+
+# Direct call sites and exact startup ranges, independent of literal matching.
+for i, line in enumerate(lines):
+    if re.search(r"\b(?:bl|b\.w)\s+(?:0x)?0?800(?:6b38|6b4c|6b60|759c|75c4|75d4|75e8)\b", line):
+        print("\nCall site:")
+        print("\n".join(lines[max(0,i-8):i+3]))
+for lo, hi in [(0x08002cd0,0x08002d30),(0x08003718,0x08003764),(0x08006dc0,0x08006e64)]:
+    print(f"\nStartup range {lo:#x}..{hi:#x}")
+    for line in lines:
+        m = re.match(r"\s*([0-9a-f]+):", line)
+        if m and lo <= int(m[1],16) < hi:
+            print(line)
