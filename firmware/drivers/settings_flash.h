@@ -7,9 +7,9 @@ enum { CB_F_KEY=0x40022004, CB_F_STS=0x4002200c, CB_F_CTRL=0x40022010,
 typedef struct { const cb_mmio *io; unsigned budget; bool qualified,fault; } cb_settings_flash;
 /* Offline only. Caller must qualify supply, timing, interrupt and watchdog isolation.
  * A busy timeout is terminal; do not attempt another operation or resume runtime. */
-static inline bool cb_settings_flash_word(void *ctx,uint32_t addr,uint32_t word){
+static inline bool cb_flash_program_checked(void *ctx,uint32_t addr,uint32_t word,bool allowed){
  cb_settings_flash *f=ctx;
- if(!f->qualified||f->fault||!f->budget||addr%4||!cb_flash_settings_range(addr,4))return false;
+ if(!f->qualified||f->fault||!f->budget||addr%4||!allowed)return false;
  const cb_mmio *io=f->io;
  uint32_t ctrl=io->read(io->ctx,CB_F_CTRL);
  if((io->read(io->ctx,CB_F_STS)&CB_F_BUSY)||!(ctrl&CB_F_LOCK)||(ctrl&0x77)||
@@ -28,5 +28,12 @@ static inline bool cb_settings_flash_word(void *ctx,uint32_t addr,uint32_t word)
  if((status&CB_F_ERRORS)||!(io->read(io->ctx,CB_F_CTRL)&CB_F_LOCK)||
     io->read(io->ctx,addr)!=word){f->fault=true;return false;}
  return true;
+}
+static inline bool cb_settings_flash_word(void *ctx,uint32_t addr,uint32_t word){
+ return cb_flash_program_checked(ctx,addr,word,cb_flash_settings_range(addr,4));
+}
+/* Stock IAP marker only; never erase metadata here. */
+static inline bool cb_iap_marker_write(cb_settings_flash *f){
+ return cb_flash_program_checked(f,CB_BOOT_META_BASE,0x61u,true);
 }
 #endif
