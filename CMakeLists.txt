@@ -228,3 +228,7 @@ add_test(NAME analog_start_test COMMAND analog_start_test)
 add_executable(pin_start_test tests/pin_start_test.c)
 target_include_directories(pin_start_test PRIVATE firmware/board firmware/drivers)
 add_test(NAME pin_start_test COMMAND pin_start_test)
+
+add_executable(clock_start_test tests/clock_start_test.c)
+target_include_directories(clock_start_test PRIVATE firmware/board firmware/drivers)
+add_test(NAME clock_start_test COMMAND clock_start_test)
