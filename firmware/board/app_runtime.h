@@ -26,6 +26,7 @@ static inline bool cb_app_watchdog_feed(void *ctx){
 }
 static inline void cb_app_fault_stop(cb_app_runtime *r,const cb_mmio *io,uint32_t can_base){
  cb_health_fault(&r->health);
+ (void)cb_reverse_step(&r->irq.app.link.reverse,0,false,false);
  cb_display_stop(&r->display,io,can_base,&r->irq.app.gate);
 }
 /* Foreground owner; board startup must separately qualify and enable hardware.

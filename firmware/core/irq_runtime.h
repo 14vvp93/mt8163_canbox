@@ -25,6 +25,7 @@ static inline void cb_irq_runtime_step(cb_irq_runtime *r,const cb_mmio *io,uint3
  if(loss!=r->can_loss || overrun || a->can.bus_off) {
   r->can_loss=loss;
   cb_fuel_break(&a->fuel);
+  (void)cb_reverse_step(&a->link.reverse,now,false,false);
   memset(&a->vehicle,0,sizeof a->vehicle);
   for(unsigned i=0;i<CB_SAMPLE_COUNT;++i) { a->samples.slots[i].valid=false; a->samples.slots[i].dirty=true; }
   for(unsigned i=0;i<32&&cb_can_ring_pop(&r->rx.can,&f);++i) {}
@@ -50,6 +51,9 @@ static inline void cb_irq_runtime_step(cb_irq_runtime *r,const cb_mmio *io,uint3
   for(unsigned i=0;i<32&&cb_uart_ring_pop(&r->rx.uart,&v);++i)
    if(cb_link_receive(&a->link,v,now)) { cb_telemetry_resync(&a->telemetry,&a->samples); a->decoded.valid=false; a->fuel_service.attempted=false; a->domains.valid=0; cb_key_service_resync(&a->keys); }
  }
+ (void)cb_reverse_step(&a->link.reverse,now,
+     !a->can.bus_off && (a->vehicle.domain_valid&(1u<<CB_DOMAIN_BODY))!=0,
+     (a->vehicle.body.flags&2u)!=0);
  if(r->reset_pending) return;
  cb_decoded_offer(&a->decoded,&a->vehicle,now,a->link.ready,cb_link_enqueue,&a->link);
  cb_key_service_offer(&a->keys,now,a->link.ready,cb_link_enqueue,&a->link);

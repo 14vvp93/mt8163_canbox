@@ -3,8 +3,9 @@
 #include "codec.h"
 #include "queue.h"
 #include "uart.h"
-enum { CB_HELLO=1, CB_HEARTBEAT=2, CB_LINK_TIMEOUT=3000 };
-typedef struct { cb_rx rx; cb_queue tx; uint32_t last_rx; bool ready; uint32_t faults; } cb_link;
+#include "../power/reverse.h"
+enum { CB_HELLO=1, CB_HEARTBEAT=2, CB_LINK_TIMEOUT=3000, CB_CONFIG=0x30, CB_ACK=0x7e, CB_ERROR=0x7f };
+typedef struct { cb_rx rx; cb_queue tx; uint32_t last_rx; bool ready; uint32_t faults; cb_reverse reverse; } cb_link;
 static inline bool cb_link_enqueue(void *ctx,const cb_packet *p) {
     cb_link *l=ctx; uint8_t wire[CB_WIRE_MAX];
     size_t n=cb_encode(p,wire,sizeof wire);
@@ -24,6 +25,12 @@ static inline bool cb_link_receive(cb_link *l,uint8_t byte,uint32_t now) {
         l->ready=false;
         if(!cb_link_enqueue(l,&reply)) return false;
         l->ready=true; l->last_rx=now; return true;
+    }
+    if(l->ready && p.type==CB_CONFIG) {
+        uint16_t ms=p.len==3?(uint16_t)(p.payload[1]|((uint16_t)p.payload[2]<<8)):0;
+        bool ok=p.len==3 && p.payload[0]==1 && ms<=CB_REVERSE_MAX_MS && ms%CB_REVERSE_STEP_MS==0;
+        cb_packet reply={.type=ok?CB_ACK:CB_ERROR,.seq=p.seq,.len=2,.payload={CB_CONFIG,ok?0:1}};
+        if(cb_link_enqueue(l,&reply) && ok) (void)cb_reverse_configure(&l->reverse,ms);
     }
     if(l->ready && p.type==CB_HEARTBEAT && p.len==0) l->last_rx=now;
     return false;
