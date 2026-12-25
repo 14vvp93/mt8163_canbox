@@ -5,3 +5,5 @@ Selector 4 uses the recovered 12-bit thresholds from the previous working minima
 MODE 11, PREV 12 and NEXT 13 are established by the previous trip core. Raw 14, 15 and 16 remain unmapped until physical identity is confirmed. No guessed media mapping. Unknown input cancels gestures.
 
 Previous firmware sampled every 10 ms with 50 ms debounce. Current generic debounce remains 30 ms until the timing change is tested across consumers. No hardware ADC register writes or runtime activation in this change.
+
+Input debounce is 50 ms. Startup and recovery require stable idle for 50 ms before accepting a press. Unknown or stale input cancels the current state; repeated invalid samples do not emit repeated loss events. ADC mapping and hardware activation are unchanged.
