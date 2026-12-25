@@ -43,6 +43,30 @@ public class OutputAudit extends GhidraScript {
         var memory = currentProgram.getMemory();
         long table = Integer.toUnsignedLong(memory.getInt(toAddr(0x08002cdc)));
         StringBuilder dispatch = new StringBuilder();
+        // Runtime table is in SRAM; locate its flash initializer by two known pairs.
+        if (table >= 0x20000000 && table < 0x20010000) {
+            long found=0;
+            for (long n=0x08002800;n<0x0801ff00;n+=4) {
+                if (memory.getInt(toAddr(n))!=0x285 ||
+                    memory.getInt(toAddr(n+4))!=0x08004ca1) continue;
+                for (int delta=8;delta<=128;delta+=8) {
+                    if (memory.getInt(toAddr(n+delta))==0x401 &&
+                        memory.getInt(toAddr(n+delta+4))==0x08004f61) {
+                        long start=n;
+                        for (int i=0;i<32 && start>=0x08002808;i++) {
+                            long id=Integer.toUnsignedLong(memory.getInt(toAddr(start-8)));
+                            long ptr=Integer.toUnsignedLong(memory.getInt(toAddr(start-4)));
+                            if (id>0x7ff || ptr<0x08002801 || ptr>=0x08020000 || (ptr&1)==0) break;
+                            start-=8;
+                        }
+                        if (found!=0 && found!=start) throw new Exception("Ambiguous dispatcher initializer");
+                        found=start;
+                    }
+                }
+            }
+            dispatch.append(String.format("Runtime table %08x, flash candidate %08x%n",table,found));
+            if (found!=0) table=found;
+        }
         if (table >= 0x08000000 && table < 0x0801ff00) {
             for (int i=0;i<64;i++) {
                 long id = Integer.toUnsignedLong(memory.getInt(toAddr(table+i*8)));
@@ -70,7 +94,7 @@ public class OutputAudit extends GhidraScript {
             var mem = currentProgram.getMemory();
             for (long n=0x08002800;n<0x08020000;n+=4) {
                 long v = Integer.toUnsignedLong(mem.getInt(toAddr(n)));
-                if ((v>=0x20000000 && v<=0x200003ed) ||
+                if ((v>=0x20000000 && v<=0x20000600) ||
                     (v>=0x40010800 && v<0x40010840) ||
                     (v>=0x40010c00 && v<0x40010c40) ||
                     (v>=0x40011000 && v<0x40011040)) {
