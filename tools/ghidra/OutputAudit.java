@@ -20,6 +20,34 @@ public class OutputAudit extends GhidraScript {
             collect(getFunctionContaining(ref.getFromAddress()));
         }
     }
+    // Resolve constant address expressions without treating loaded RAM as constant.
+    private Long addressOf(ghidra.program.model.pcode.Varnode v,int depth) {
+        if(v==null || depth>20)return null;
+        if(v.isConstant())return v.getOffset();
+        var op=v.getDef();
+        if(op==null)return null;
+        String m=op.getMnemonic();
+        Long a=addressOf(op.getInput(0),depth+1);
+        if(a==null)return null;
+        if(m.equals("COPY") || m.equals("CAST") || m.equals("INT_ZEXT"))return a;
+        if(op.getNumInputs()<2)return null;
+        Long b=addressOf(op.getInput(1),depth+1);
+        if(b==null)return null;
+        if(m.equals("INT_ADD") || m.equals("PTRSUB"))return (a+b)&0xffffffffL;
+        if(m.equals("INT_SUB"))return (a-b)&0xffffffffL;
+        if(m.equals("PTRADD") && op.getNumInputs()==3) {
+            Long scale=addressOf(op.getInput(2),depth+1);
+            return scale==null?null:(a+b*scale)&0xffffffffL;
+        }
+        return null;
+    }
+    private void reportAccess(PrintWriter out,Function f,ghidra.program.model.pcode.PcodeOp op,long a,int size,String kind) {
+        if((a<0x200000eeL && a+size>0x200000eaL) ||
+           (a<0x200003c8L && a+size>0x200003c7L) ||
+           (a>=0x40010800L && a<0x40011400L) ||
+           (a>=0x40007000L && a<0x40007040L) || a==0xe000ed10L)
+            out.printf("ACCESS %s %s %s %08x size=%d %s%n",f.getEntryPoint(),op.getSeqnum().getTarget(),kind,a,size,op);
+    }
     public void run() throws Exception {
         long[] anchors = {0x0800015c,0x08000490,0x0800295c,0x080064a6,0x080064aa,0x080038a8,
             0x08003a28,0x08003850,0x0800357c,0x080053d8,
@@ -128,6 +156,7 @@ public class OutputAudit extends GhidraScript {
             }
             out.println("Dispatcher table: " + Long.toHexString(table));
             out.print(dispatch);
+            out.printf("INITIAL SERIAL BYTE 200003c7 = %02x%n",ram[0x3c7]&255);
             for (long n : anchors) { out.println("Target " + toAddr(n)); refs(toAddr(n),out); }
             for (long n : targets) { out.println("Target " + toAddr(n)); refs(toAddr(n),out); }
             var mem = currentProgram.getMemory();
@@ -232,6 +261,24 @@ public class OutputAudit extends GhidraScript {
                             var ops=high.getPcodeOps();
                             while(ops.hasNext()) {
                                 var op=ops.next();
+                                String mnemonic=op.getMnemonic();
+                                if(mnemonic.equals("LOAD") || mnemonic.equals("STORE")) {
+                                    Long a=addressOf(op.getInput(1),0);
+                                    if(a!=null) {
+                                        int size=mnemonic.equals("LOAD")?op.getOutput().getSize():op.getInput(2).getSize();
+                                        reportAccess(out,f,op,a,size,mnemonic);
+                                    }
+                                }
+                                if(mnemonic.equals("CALL") || mnemonic.equals("CALLIND"))
+                                    out.println("CALL EDGE "+f.getEntryPoint()+" "+op.getSeqnum().getTarget()+" "+op);
+                                var dst=op.getOutput();
+                                if(dst!=null && dst.getAddress().isMemoryAddress())
+                                    reportAccess(out,f,op,dst.getOffset(),dst.getSize(),"DIRECT WRITE");
+                                for(int k=0;k<op.getNumInputs();k++) {
+                                    var src=op.getInput(k);
+                                    if(src!=null && src.getAddress().isMemoryAddress())
+                                        reportAccess(out,f,op,src.getOffset(),src.getSize(),"DIRECT READ");
+                                }
                                 for(int k=0;k<op.getNumInputs();k++) {
                                     var v=op.getInput(k);
                                     if(v==null)continue;
