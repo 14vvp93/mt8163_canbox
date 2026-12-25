@@ -41,11 +41,19 @@ jobs:
         run: |
           set -o pipefail
           python3 tools/audit_startup.py /tmp/full-flash.bin disassembly.txt | tee startup.txt
+      - name: Publish GPIO evidence
+        run: |
+          set -o pipefail
+          awk '/^GPIO helper caller:|^Output candidate range/{show=1} show' startup.txt > gpio.txt
+          test -s gpio.txt
+          cat gpio.txt
+          { echo '## GPIO output evidence'; echo '```text'; cat gpio.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
         with:
           name: hardware-audit
           retention-days: 30
           path: |
+            gpio.txt
             startup.txt
             references.txt
             memory.txt
