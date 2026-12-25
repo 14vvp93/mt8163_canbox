@@ -30,13 +30,16 @@ static inline void cb_app_fault_stop(cb_app_runtime *r,const cb_mmio *io,uint32_
  (void)cb_reverse_step(&r->irq.app.link.reverse,0,false,false);
  cb_display_stop(&r->display,io,can_base,&r->irq.app.gate);
 }
+static inline bool cb_app_clock_guard(cb_app_runtime *r,const cb_mmio *io,uint32_t can_base){
+ if(r->health.fault)return false;
+ if(cb_clock_stock_ready(io,CB_RCC_BASE))return true;
+ cb_app_fault_stop(r,io,can_base);
+ return false;
+}
 /* Foreground owner; board startup must separately qualify and enable hardware.
  * Zero-initialized state does not start ADC or enable CAN transmission. */
 static inline void cb_app_step(cb_app_runtime *r,const cb_mmio *io,uint32_t can_base,uint32_t uart_base,uint32_t adc_base,uint32_t now){
- if(r->health.fault)return;
- if(!cb_clock_stock_ready(io,CB_RCC_BASE)){
-  cb_app_fault_stop(r,io,can_base);return;
- }
+ if(!cb_app_clock_guard(r,io,can_base))return;
  if(r->watchdog_active){
   if((uint32_t)(now-r->health.last)>CB_HEALTH_MAX_MS){
    cb_app_fault_stop(r,io,can_base);return;
