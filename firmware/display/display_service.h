@@ -12,6 +12,7 @@ typedef struct {
 typedef struct { cb_display_service *service;const cb_mmio *io;uint32_t base;cb_tx_gate *gate; } cb_display_io;
 static inline void cb_display_stop(cb_display_service *s,const cb_mmio *io,uint32_t base,cb_tx_gate *gate) {
  cb_can_tx_abort(&s->tx,io,base,gate);
+ (void)cb_can_tx_abort_done(&s->tx,io,base);
  s->fault=true;s->schedule.enabled=false;s->pending=CB_TRIP_NO_ACTION;
  s->control=(cb_trip_control){0};
 }

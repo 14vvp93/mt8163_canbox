@@ -1,2 +1,4 @@
 # CAN TX candidate
 Single mailbox 0, standard data frames only. Submit and completion polling are separate; TXOK plus RQCP required to report success. Default gate denies transmission. Bus-off or unsuccessful completion latches fault; pending mailbox abort requested on gate loss or bus-off. Abort completion and explicit recovery are not implemented; do not re-enable or reset software state while hardware request remains pending. Register layout is a candidate, tests use mock MMIO only. No active mode, IRQ, runtime integration or physical TX enabled. Scheduler must impose deadline and call abort on timeout. No arbitrary application CAN TX.
+
+Abort request is issued once; software ownership is cleared only after mailbox empty is observed. Fault remains latched. Hardware qualification and explicit recovery remain pending.

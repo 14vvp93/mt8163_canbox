@@ -20,5 +20,9 @@ int main(void){
  assert(cb_can_tx_poll(&s,&io,0,&g)==CB_TX_FAILED&&g.fault);
  assert(regs[CB_TX_TSR/4]==CB_TX_ABORT);
  assert(cb_can_tx_submit(&s,&io,0,&g,&f)==CB_TX_DENIED);
+ assert(!cb_can_tx_abort_done(&s,&io,0));
+ unsigned before=writes;cb_can_tx_abort(&s,&io,0,&g);assert(writes==before);
+ regs[CB_TX_TSR/4]=CB_TX_EMPTY|CB_TX_RQCP;
+ assert(cb_can_tx_abort_done(&s,&io,0)&&!s.pending&&!s.aborting&&g.fault);
  return 0;
 }

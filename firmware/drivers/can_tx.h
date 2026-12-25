@@ -6,10 +6,18 @@
 enum { CB_TX_TSR=8, CB_TX_MB0=0x180, CB_TX_RQCP=1, CB_TX_OK=2,
  CB_TX_ABORT=1u<<7, CB_TX_EMPTY=1u<<26 };
 typedef enum { CB_TX_DENIED, CB_TX_BUSY, CB_TX_PENDING, CB_TX_COMPLETE, CB_TX_FAILED } cb_tx_result;
-typedef struct { bool pending; } cb_can_tx;
+typedef struct { bool pending,aborting; } cb_can_tx;
 static inline void cb_can_tx_abort(cb_can_tx *s,const cb_mmio *io,uint32_t base,cb_tx_gate *g) {
  cb_tx_fault(g);
- if(s->pending)io->write(io->ctx,base+CB_TX_TSR,CB_TX_ABORT);
+ if(s->pending&&!s->aborting){s->aborting=true;io->write(io->ctx,base+CB_TX_TSR,CB_TX_ABORT);}
+}
+static inline bool cb_can_tx_abort_done(cb_can_tx *s,const cb_mmio *io,uint32_t base) {
+ if(!s->pending)return true;
+ if(!s->aborting)return false;
+ uint32_t status=io->read(io->ctx,base+CB_TX_TSR);
+ if(!(status&CB_TX_EMPTY))return false;
+ if(status&CB_TX_RQCP)io->write(io->ctx,base+CB_TX_TSR,CB_TX_RQCP);
+ s->pending=false;s->aborting=false;return true;
 }
 static inline cb_tx_result cb_can_tx_poll(cb_can_tx *s,const cb_mmio *io,uint32_t base,cb_tx_gate *g) {
  if(!s->pending)return CB_TX_DENIED;
