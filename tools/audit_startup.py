@@ -78,3 +78,23 @@ for i,line in enumerate(lines):
             print(f"\nGPIO literal {gpio_literals[addr]:#010x} at {addr:#010x}")
             print("\n".join(lines[max(0,i-3):i+48]))
             break
+
+# Trace status-byte references, including nearby base pointers.
+print("\nVehicle status and UART evidence:")
+for i,line in enumerate(lines):
+    m = re.search(r"\bldr(?:\.w|\.n)?\b.*@\s*\(?(0x[0-9a-f]+)",line)
+    if not m:
+        continue
+    off = int(m[1],16)-base
+    if not 0 <= off <= len(data)-4:
+        continue
+    v = struct.unpack_from("<I",data,off)[0]
+    if 0x200000d0 <= v <= 0x200000f0:
+        print(f"\nStatus pointer {v:#010x}")
+        print("\n".join(lines[max(0,i-2):i+35]))
+    elif re.search(r"\b(?:bl|b\.w)\s+0x800357c\b",line):
+        print(line)
+for i,line in enumerate(lines):
+    if re.search(r"\b(?:bl|b\.w)\s+(?:0x)?0?800357c\b",line):
+        print("\nUART packet caller:")
+        print("\n".join(lines[max(0,i-16):i+2]))
