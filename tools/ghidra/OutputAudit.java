@@ -87,6 +87,34 @@ public class OutputAudit extends GhidraScript {
         analyzeChanges(currentProgram);
         try (PrintWriter out = new PrintWriter(getScriptArgs()[0])) {
             out.println("Image base: " + currentProgram.getImageBase());
+            // Resolve reset trampoline and dump startup words for scatter-load analysis.
+            for (long n=0x0800295c;n<0x08002a68;n+=4)
+                out.printf("STARTUP %08x %08x%n",n,memory.getInt(toAddr(n)));
+            for (long slot : new long[]{0x08002978,0x0800297c}) {
+                long ptr=Integer.toUnsignedLong(memory.getInt(toAddr(slot)));
+                out.printf("RESET TARGET %08x -> %08x%n",slot,ptr);
+                if (ptr>=0x08002801 && ptr<0x08020000 && (ptr&1)!=0) {
+                    Address a=toAddr(ptr&~1L);
+                    if (getInstructionAt(a)==null) {
+                        if (thumb!=null) ctx.setValue(thumb,a,a,BigInteger.ONE);
+                        disassemble(a);
+                    }
+                    Function f=getFunctionContaining(a);
+                    if(f==null) f=createFunction(a,null);
+                    collect(f);
+                }
+            }
+            analyzeChanges(currentProgram);
+            for(long n=0x08002800;n<0x08020000;n+=4) {
+                long v=Integer.toUnsignedLong(memory.getInt(toAddr(n)));
+                if(v==0x20000574 || v==0x08004ca1 || v==0x08004f61 ||
+                   (v>=0x20000000 && v<=0x20000600 && n>=0x08008000)) {
+                    out.printf("INIT CANDIDATE %08x %08x%n",n,v);
+                    for(int d=-16;d<=16;d+=4)
+                        if(n+d>=0x08002800 && n+d<0x08020000)
+                            out.printf("  %08x %08x%n",n+d,memory.getInt(toAddr(n+d)));
+                }
+            }
             out.println("Dispatcher table: " + Long.toHexString(table));
             out.print(dispatch);
             for (long n : anchors) { out.println("Target " + toAddr(n)); refs(toAddr(n),out); }
