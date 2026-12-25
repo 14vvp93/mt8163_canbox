@@ -2,7 +2,7 @@
 #define CB_TELEMETRY_H
 #include "samples.h"
 #include "codec.h"
-enum { CB_SAMPLE_PACKET=0x15, CB_TELEMETRY_INTERVAL=20, CB_TELEMETRY_REFRESH=500, CB_TELEMETRY_TTL=2000 };
+enum { CB_SAMPLE_PACKET=0x15, CB_TELEMETRY_INTERVAL=50, CB_TELEMETRY_REFRESH=500, CB_TELEMETRY_TTL=2000 };
 typedef struct { uint32_t last, sent[CB_SAMPLE_COUNT]; bool started, seen[CB_SAMPLE_COUNT]; uint8_t cursor,seq; } cb_telemetry;
 typedef bool (*cb_packet_sink)(void *,const cb_packet *);
 static inline bool cb_telemetry_offer(cb_telemetry *t,cb_samples *s,uint32_t now,bool ready,cb_packet_sink sink,void *ctx) {

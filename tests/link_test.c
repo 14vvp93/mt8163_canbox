@@ -34,5 +34,14 @@ int main(void) {
     p.payload[1]=200;
     for(unsigned i=0;i<CB_QUEUE_CAP;++i)assert(cb_push(&l.tx,1));
     assert(!feed(&l,&p,3)&&l.reverse.delay_ms==100);
+    l=(cb_link){0};
+    p=(cb_packet){.type=0x15,.len=16};
+    for(unsigned i=0;i<CB_LINK_RAW_LIMIT;++i)assert(cb_push(&l.tx,1));
+    assert(!cb_link_raw_enqueue(&l,&p));
+    assert(cb_link_data_enqueue(&l,&p));
+    while(l.tx.count<CB_LINK_DATA_LIMIT)assert(cb_push(&l.tx,1));
+    assert(!cb_link_data_enqueue(&l,&p));
+    p=(cb_packet){.type=CB_HELLO,.len=0};
+    assert(feed(&l,&p,10)&&l.ready);
     return 0;
 }

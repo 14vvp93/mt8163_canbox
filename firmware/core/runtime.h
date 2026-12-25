@@ -59,10 +59,10 @@ static inline void cb_runtime_step(cb_runtime *r,const cb_mmio *io,uint32_t can_
  cb_domains_expire(&r->vehicle,now,CB_TELEMETRY_TTL);
     if(cb_link_poll(&r->link,io,uart_base,now,32))
         { cb_telemetry_resync(&r->telemetry,&r->samples); r->decoded.valid=false; r->fuel_service.attempted=false; r->domains.valid=0; cb_key_service_resync(&r->keys); }
-    cb_decoded_offer(&r->decoded,&r->vehicle,now,r->link.ready,cb_link_enqueue,&r->link);
-    cb_key_service_offer(&r->keys,now,r->link.ready,cb_link_enqueue,&r->link);
- cb_domain_offer(&r->domains,&r->vehicle,now,r->link.ready,cb_link_enqueue,&r->link);
- cb_fuel_offer(&r->fuel_service,&r->fuel,now,r->link.ready,cb_link_enqueue,&r->link);
-    cb_telemetry_offer(&r->telemetry,&r->samples,now,r->link.ready,cb_link_enqueue,&r->link);
+    cb_decoded_offer(&r->decoded,&r->vehicle,now,r->link.ready,cb_link_data_enqueue,&r->link);
+    cb_key_service_offer(&r->keys,now,r->link.ready,cb_link_data_enqueue,&r->link);
+ cb_domain_offer(&r->domains,&r->vehicle,now,r->link.ready,cb_link_data_enqueue,&r->link);
+ cb_fuel_offer(&r->fuel_service,&r->fuel,now,r->link.ready,cb_link_data_enqueue,&r->link);
+    cb_telemetry_offer(&r->telemetry,&r->samples,now,r->link.ready,cb_link_raw_enqueue,&r->link);
 }
 #endif

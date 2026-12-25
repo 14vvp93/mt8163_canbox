@@ -56,11 +56,11 @@ static inline void cb_irq_runtime_step(cb_irq_runtime *r,const cb_mmio *io,uint3
  if(!a->reverse_seen || a->can.bus_off)
      (void)cb_reverse_step(&a->link.reverse,now,false,false);
  if(r->reset_pending) return;
- cb_decoded_offer(&a->decoded,&a->vehicle,now,a->link.ready,cb_link_enqueue,&a->link);
- cb_key_service_offer(&a->keys,now,a->link.ready,cb_link_enqueue,&a->link);
- cb_domain_offer(&a->domains,&a->vehicle,now,a->link.ready,cb_link_enqueue,&a->link);
- cb_fuel_offer(&a->fuel_service,&a->fuel,now,a->link.ready,cb_link_enqueue,&a->link);
- cb_telemetry_offer(&a->telemetry,&a->samples,now,a->link.ready,cb_link_enqueue,&a->link);
+ cb_decoded_offer(&a->decoded,&a->vehicle,now,a->link.ready,cb_link_data_enqueue,&a->link);
+ cb_key_service_offer(&a->keys,now,a->link.ready,cb_link_data_enqueue,&a->link);
+ cb_domain_offer(&a->domains,&a->vehicle,now,a->link.ready,cb_link_data_enqueue,&a->link);
+ cb_fuel_offer(&a->fuel_service,&a->fuel,now,a->link.ready,cb_link_data_enqueue,&a->link);
+ cb_telemetry_offer(&a->telemetry,&a->samples,now,a->link.ready,cb_link_raw_enqueue,&a->link);
  for(unsigned i=0;i<32&&a->link.tx.count;++i) {
   v=a->link.tx.data[a->link.tx.head];
   if(!cb_uart_ring_push(&r->tx,v)) break;

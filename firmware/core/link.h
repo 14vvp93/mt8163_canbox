@@ -13,6 +13,18 @@ static inline bool cb_link_enqueue(void *ctx,const cb_packet *p) {
     for(size_t i=0;i<n;++i) cb_push(&l->tx,wire[i]);
     return true;
 }
+/* Keep control-response capacity available under telemetry backpressure. */
+enum { CB_LINK_DATA_LIMIT=CB_QUEUE_CAP/2, CB_LINK_RAW_LIMIT=CB_QUEUE_CAP/4 };
+static inline bool cb_link_data_enqueue(void *ctx,const cb_packet *p) {
+    cb_link *l=ctx;
+    if(l->tx.count>=CB_LINK_DATA_LIMIT) return false;
+    return cb_link_enqueue(ctx,p);
+}
+static inline bool cb_link_raw_enqueue(void *ctx,const cb_packet *p) {
+    cb_link *l=ctx;
+    if(l->tx.count>=CB_LINK_RAW_LIMIT) return false;
+    return cb_link_enqueue(ctx,p);
+}
 static inline void cb_link_expire(cb_link *l,uint32_t now) {
     if(l->ready && (uint32_t)(now-l->last_rx)>=CB_LINK_TIMEOUT) l->ready=false;
 }

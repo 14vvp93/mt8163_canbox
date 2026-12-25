@@ -7,3 +7,5 @@ Reverse request is evaluated on each standard 0x433 frame, including malformed f
 ACC physical direction remains unknown. No power switching or sleep mode is enabled. Release 0.0.1 remains blocked by electrical qualification, memory geometry, startup and runtime audit, and bench validation.
 
 The candidate settings region now has a read-only append-log scanner. It selects the last CRC-valid record, skips torn records, never reuses partially programmed slots, and reports exhaustion without erasing. It is not connected to physical flash or startup yet. The ARM size checker uses the same 114 KiB budget as the linker. A latched application health fault blocks subsequent foreground steps even when the watchdog is inactive.
+
+UART backpressure: raw snapshots are limited to 20 offers/s (50 ms), with a quarter-queue admission threshold; decoded data uses a half-queue threshold. Control responses retain foreground queue capacity. This is admission priority, not wire preemption; bytes already queued remain FIFO. No feature is disabled. Actual throughput and latency require bench measurements. Raw snapshots are not a lossless CAN capture.

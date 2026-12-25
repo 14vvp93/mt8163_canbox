@@ -8,14 +8,14 @@ int main(void) {
     assert(cb_samples_observe(&s,&f,0));
     assert(!cb_telemetry_offer(&t,&s,0,true,sink,&m)&&s.slots[0].dirty);
     m.accept=true;
-    assert(!cb_telemetry_offer(&t,&s,19,true,sink,&m));
-    assert(cb_telemetry_offer(&t,&s,20,true,sink,&m));
+    assert(!cb_telemetry_offer(&t,&s,49,true,sink,&m));
+    assert(cb_telemetry_offer(&t,&s,50,true,sink,&m));
     assert(m.p.seq==0 && m.p.len==16 && m.p.payload[8]==42);
-    assert(!cb_telemetry_offer(&t,&s,519,true,sink,&m));
-    assert(cb_telemetry_offer(&t,&s,520,true,sink,&m));
+    assert(!cb_telemetry_offer(&t,&s,549,true,sink,&m));
+    assert(cb_telemetry_offer(&t,&s,550,true,sink,&m));
     assert(!cb_telemetry_offer(&t,&s,2000,false,sink,&m)&&!s.slots[0].valid);
     assert(cb_telemetry_offer(&t,&s,2000,true,sink,&m)&&m.p.len==8&&!m.p.payload[2]);
     cb_telemetry_resync(&t,&s);
-    for(unsigned i=0;i<10;++i) assert(cb_telemetry_offer(&t,&s,2020+i*20,true,sink,&m));
+    for(unsigned i=0;i<10;++i) assert(cb_telemetry_offer(&t,&s,2050+i*50,true,sink,&m));
     return 0;
 }
