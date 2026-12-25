@@ -1,4 +1,5 @@
 #include "state.h"
+#include "fuel_packet.h"
 #include "trip.h"
 #include "climate.h"
 #include "body.h"
@@ -32,5 +33,13 @@ int main(void) {
  cb_fuel_break(&fuel);assert(!fuel.seen&&fuel.gaps==2);
  f.data[2]=5;assert(cb_fuel_observe(&fuel,&f,300,250,32)&&fuel.steps==2);
  f.data[2]=6;assert(cb_fuel_observe(&fuel,&f,600,250,32)&&fuel.steps==2&&fuel.gaps==3);
+ cb_packet packet={0};
+ fuel.steps=0x12345678;fuel.gaps=3;fuel.tick=600;
+ cb_fuel_packet(&fuel,&packet,7);
+ assert(packet.type==0x16&&packet.len==13&&packet.seq==7);
+ assert(packet.payload[0]==1&&packet.payload[1]==0x78&&packet.payload[4]==0x12);
+ assert(packet.payload[5]==3&&packet.payload[9]==0x58&&packet.payload[10]==2);
+ cb_fuel_break(&fuel);cb_fuel_packet(&fuel,&packet,8);
+ assert(packet.payload[0]==0&&packet.payload[1]==0x78&&packet.payload[5]==4);
  return 0;
 }

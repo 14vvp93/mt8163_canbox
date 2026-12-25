@@ -7,3 +7,6 @@ Payload: CAN ID u16 LE, valid u8 (0/1), DLC u8, sample tick u32 LE, DLC data byt
 
 ## Initial link session
 Host HELLO 0x01 empty payload; device HELLO response echoes sequence and carries one byte protocol version. Host HEARTBEAT 0x02 empty payload refreshes session; timeout 3000 ms. No command execution yet. HELLO acknowledgement triggers sample resync. Queue capacity 512 bytes; full 255-byte payload supported, enqueue rejected atomically if insufficient free space. Polling transport is for bring-up only; single execution context. Pending bytes may drain after timeout.
+
+## Experimental fuel counter 0x16
+13 bytes: continuity flag u8 (baseline present, not proof of calibrated fuel), cumulative raw steps u32 LE, discontinuity count u32 LE, last sample tick u32 LE. All counters volatile since boot, modulo 2^32. Snapshot every 500 ms while linked, immediate eligibility after HELLO; sequence advances only on enqueue success. Host must rebaseline on reconnect, reset or gap change; no rate across discontinuity. Calibration belongs to Android (experimental 0.222 ml/step). No physical output or CAN TX.
