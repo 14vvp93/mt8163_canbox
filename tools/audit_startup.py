@@ -61,3 +61,20 @@ for lo, hi in [(0x080064a6,0x080064ae),(0x08007900,0x08007a50),(0x08004fa0,0x080
         m = re.match(r"\s*([0-9a-f]+):", line)
         if m and lo <= int(m[1],16) < hi:
             print(line)
+
+# Resolve GPIO literal loads and show their complete local dataflow.
+print("\nGPIO register reference evidence:")
+gpio_literals = {}
+for off in range(0x2800, len(data)-3, 4):
+    v = struct.unpack_from("<I", data, off)[0]
+    if any(lo <= v < lo+0x40 for lo in (0x40010800,0x40010c00,0x40011000)):
+        gpio_literals[base+off] = v
+for i,line in enumerate(lines):
+    if not re.search(r"\bldr(?:\.w|\.n)?\b",line):
+        continue
+    for token in re.findall(r"\b(?:0x)?0?8[0-9a-f]{6}\b",line.lower()):
+        addr = int(token,16)
+        if addr in gpio_literals:
+            print(f"\nGPIO literal {gpio_literals[addr]:#010x} at {addr:#010x}")
+            print("\n".join(lines[max(0,i-3):i+48]))
+            break
