@@ -1,0 +1,47 @@
+name: Ghidra output audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/ghidra/OutputAudit.py'
+      - '.github/workflows/ghidra-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Fetch Ghidra and pinned firmware
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/NationalSecurityAgency/ghidra/releases/latest > release.json
+          url=$(jq -er '[.assets[] | select(.name | endswith(".zip"))][0].browser_download_url' release.json)
+          curl -fL --retry 3 "$url" -o /tmp/ghidra.zip
+          digest=$(jq -r '[.assets[] | select(.name | endswith(".zip"))][0].digest // empty' release.json)
+          if [[ "$digest" == sha256:* ]]; then echo "${digest#sha256:}  /tmp/ghidra.zip" | sha256sum -c -; fi
+          unzip -q /tmp/ghidra.zip -d /tmp/ghidra
+          curl -fL --retry 3 https://raw.githubusercontent.com/14vvp93/public_worker/3a5896257a5a8836324d6ab48f8aeec1400f4d91/canbox/full-flash-128k.bin -o /tmp/full-flash.bin
+          echo 'e04e37d908134553b905fc105344be117a23f454343e9d4c8a9415711b9bd9c0  /tmp/full-flash.bin' | sha256sum -c -
+      - name: Analyze application
+        run: |
+          set -euo pipefail
+          headless=$(find /tmp/ghidra -name analyzeHeadless -type f -print -quit)
+          mkdir -p /tmp/project
+          "$headless" /tmp/project canbox -import /tmp/full-flash.bin -loader BinaryLoader -loader-baseAddr 0x08000000 -processor ARM:LE:32:Cortex -analysisTimeoutPerFile 600 -scriptPath "$GITHUB_WORKSPACE/tools/ghidra" -postScript OutputAudit.py "$GITHUB_WORKSPACE/output-audit.txt" -deleteProject
+          test -s output-audit.txt
+          cat output-audit.txt
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ghidra-output-audit
+          path: |
+            output-audit.txt
+            release.json
