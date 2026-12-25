@@ -23,3 +23,7 @@ Passing host tests and ARM linking is not hardware acceptance. The existing fals
 ## 0.0.1 accelerated bench milestone
 
 Full file-by-file audit, additional fuzzing and maximum branch coverage move to 0.0.2. Existing host, sanitizer, coverage and ARM CI remain mandatory; critical findings must be fixed. Hardware and recovery gates above remain unchanged. A link-only artifact is not a flashable UPG.
+
+## Mandatory sleep and wake acceptance (0.0.1)
+
+Low-power operation is release-critical, not deferred. Qualify sleep entry after ignition-off and bus inactivity, including loss of CAN traffic immediately after ACC-off. Stop periodic display TX, deassert qualified outputs, and prevent stale telemetry on wake. Verify wake sources against the actual board and stock behavior; do not assume ACC pin direction or CAN transceiver standby support. Measure total adapter current before and after sleep against stock under identical conditions, and verify repeated sleep/wake cycles without reset loops or bus disturbance. WFI with periodic SysTick alone is not proof of low-power acceptance. Do not release a vehicle-use UPG until these checks pass.
