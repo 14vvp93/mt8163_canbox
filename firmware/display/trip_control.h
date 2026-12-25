@@ -16,7 +16,7 @@ static inline cb_trip_action cb_trip_tick(cb_trip_control *s,uint32_t now) {
   s->mode=CB_TRIP_MENU;a=CB_TRIP_ENTER;
  } else if(s->mode!=CB_TRIP_IDLE&&duration>=700) {
   if(s->held==CB_KEY_NEXT&&s->mode==CB_TRIP_MENU) a=CB_TRIP_RESET;
-  if(s->held==CB_KEY_PREV) { s->mode=CB_TRIP_CLOCK;a=CB_CLOCK_ENTER; }
+  if(s->held==CB_KEY_PREV&&duration>=1500) { s->mode=CB_TRIP_CLOCK;a=CB_CLOCK_ENTER; }
  }
  if(a!=CB_TRIP_NO_ACTION) { s->consumed=true;s->activity=now; }
  return a;
