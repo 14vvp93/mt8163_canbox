@@ -2,9 +2,8 @@
 #define CB_BOARD_H
 #include <stdint.h>
 /* Observed addresses only. No peripheral initialization or output writes. */
-#define CB_FLASH_BASE UINT32_C(0x08000000)
-#define CB_APP_BASE UINT32_C(0x08002800)
-#define CB_FLASH_BYTES UINT32_C(131072)
+#include "../storage/flash_layout.h"
+#define CB_FLASH_BYTES (CB_FLASH_END-CB_FLASH_BASE)
 #define CB_STOCK_APP_SP UINT32_C(0x200026a8)
 #define CB_RCC_BASE UINT32_C(0x40021000)
 #define CB_GPIOA_BASE UINT32_C(0x40010800)
