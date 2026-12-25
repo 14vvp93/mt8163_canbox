@@ -24,9 +24,30 @@ public class OutputAudit extends GhidraScript {
     private Long addressOf(ghidra.program.model.pcode.Varnode v,int depth) {
         if(v==null || depth>20)return null;
         if(v.isConstant())return v.getOffset();
+        if(v.getAddress().isMemoryAddress() && v.getOffset()>=0x08000000L &&
+           v.getOffset()+v.getSize()<=0x08020000L && v.getSize()==4) {
+            try { return Integer.toUnsignedLong(currentProgram.getMemory().getInt(toAddr(v.getOffset()))); }
+            catch(Exception e) { return null; }
+        }
         var op=v.getDef();
         if(op==null)return null;
         String m=op.getMnemonic();
+        if(m.equals("LOAD")) {
+            Long p=addressOf(op.getInput(1),depth+1);
+            if(p!=null && p>=0x08000000L && p<=0x0801fffcL && v.getSize()==4) {
+                try { return Integer.toUnsignedLong(currentProgram.getMemory().getInt(toAddr(p))); }
+                catch(Exception e) { return null; }
+            }
+            return null;
+        }
+        if(m.equals("MULTIEQUAL")) {
+            Long first=addressOf(op.getInput(0),depth+1);
+            if(first==null)return null;
+            for(int i=1;i<op.getNumInputs();i++)
+                if(!first.equals(addressOf(op.getInput(i),depth+1)))return null;
+            return first;
+        }
+        if(op.getNumInputs()==0)return null;
         Long a=addressOf(op.getInput(0),depth+1);
         if(a==null)return null;
         if(m.equals("COPY") || m.equals("CAST") || m.equals("INT_ZEXT"))return a;
@@ -271,6 +292,15 @@ public class OutputAudit extends GhidraScript {
                                 }
                                 if(mnemonic.equals("CALL") || mnemonic.equals("CALLIND"))
                                     out.println("CALL EDGE "+f.getEntryPoint()+" "+op.getSeqnum().getTarget()+" "+op);
+                                if(mnemonic.equals("CALL")) {
+                                    for(int k=1;k<op.getNumInputs();k++) {
+                                        Long a=addressOf(op.getInput(k),0);
+                                        if(a!=null && ((a>=0x20000000L && a<0x20002700L) ||
+                                            (a>=0x40000000L && a<0x40030000L)))
+                                            out.printf("CALL ARG %s %s target=%s arg=%d value=%08x%n",
+                                                f.getEntryPoint(),op.getSeqnum().getTarget(),op.getInput(0),k,a);
+                                    }
+                                }
                                 var dst=op.getOutput();
                                 if(dst!=null && dst.getAddress().isMemoryAddress())
                                     reportAccess(out,f,op,dst.getOffset(),dst.getSize(),"DIRECT WRITE");
