@@ -29,8 +29,9 @@ void cb_integrated_entry(bool qualified){
  __asm volatile("cpsie i" ::: "memory");
  for(;;){
   cb_app_step(&app,&io,CB_CAN_BASE,CB_USART1_BASE,CB_ADC_BASE,cb_ticks());
-  if(app.health.fault){
+  if(app.health.fault||app.irq.iap_requested){
    __asm volatile("cpsid i" ::: "memory");
+   cb_app_fault_stop(&app,&io,CB_CAN_BASE);
    cb_peripheral_stop(&io);
    cb_update(&io,CB_ADC_BASE+CB_ADC_CTRL2,CB_ADC_ON|CB_ADC_START,0);
    app.steering.init.phase=CB_ADC_INIT_FAULT;
