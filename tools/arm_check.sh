@@ -5,6 +5,9 @@ arm-none-eabi-gcc -std=c11 -mcpu=cortex-m4 -mthumb -ffreestanding -fstack-usage 
 arm-none-eabi-gcc -std=c11 -mcpu=cortex-m4 -mthumb -ffreestanding -fstack-usage -Wall -Wextra -Werror -Os -Ifirmware/drivers -Ifirmware/core -c firmware/board/irq_probe.c -o /tmp/irq.o
 arm-none-eabi-gcc -std=c11 -mcpu=cortex-m4 -mthumb -ffreestanding -fstack-usage -Wall -Wextra -Werror -Os -Iprotocol -Ifirmware/drivers -Ifirmware/core -Ifirmware/vehicle -Ifirmware/safety -c firmware/board/irq_runtime_probe.c -o /tmp/irq_runtime.o
 arm-none-eabi-size /tmp/irq_runtime.o
+arm-none-eabi-gcc -std=c11 -mcpu=cortex-m4 -mthumb -ffreestanding -fstack-usage -Wall -Wextra -Werror -Os -Iprotocol -Ifirmware/board -Ifirmware/drivers -Ifirmware/core -Ifirmware/vehicle -Ifirmware/display -Ifirmware/safety -c firmware/board/app_runtime_probe.c -o /tmp/app_runtime.o
+arm-none-eabi-size /tmp/app_runtime.o
+python3 tools/check_memory.py /tmp/app_runtime.o
 arm-none-eabi-gcc -std=c11 -mcpu=cortex-m4 -mthumb -ffreestanding -fstack-usage -Wall -Wextra -Werror -Os -Iprotocol -Ifirmware/drivers -Ifirmware/core -Ifirmware/vehicle -Ifirmware/safety -c firmware/board/irq_control_probe.c -o /tmp/irq_control.o
 arm-none-eabi-gcc -std=gnu11 -mcpu=cortex-m4 -mthumb -ffreestanding -fstack-usage -fno-builtin -Wall -Wextra -Werror -Os -nostdlib -Wl,--build-id=none -T firmware/board/probe.ld firmware/board/startup.c firmware/board/startup_probe.c -o /tmp/startup.elf
 arm-none-eabi-size /tmp/startup.elf
