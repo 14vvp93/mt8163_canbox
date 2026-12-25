@@ -16,6 +16,8 @@ static uint32_t rd(void *c,uint32_t a){
  if(a>=CB_CAN_BASE&&a<CB_CAN_BASE+sizeof can)return can[(a-CB_CAN_BASE)/4];
  if(bad_brr&&a==CB_USART1_BASE+CB_UART_BRR)return 0;
  if(a>=CB_USART1_BASE&&a<CB_USART1_BASE+sizeof uart)return uart[(a-CB_USART1_BASE)/4];
+ assert(!cb_app_watchdog_start(&app,&io,true,100));
+ assert(app.health.fault&&!app.watchdog_active&&writes==before);
  return 0;
 }
 static void wr(void *c,uint32_t a,uint32_t v){
