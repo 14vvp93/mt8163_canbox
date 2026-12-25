@@ -24,6 +24,7 @@ static inline void cb_irq_runtime_step(cb_irq_runtime *r,const cb_mmio *io,uint3
  cb_can_event f;
  if(loss!=r->can_loss || overrun || a->can.bus_off) {
   r->can_loss=loss;
+  cb_fuel_break(&a->fuel);
   memset(&a->vehicle,0,sizeof a->vehicle);
   for(unsigned i=0;i<CB_SAMPLE_COUNT;++i) { a->samples.slots[i].valid=false; a->samples.slots[i].dirty=true; }
   for(unsigned i=0;i<32&&cb_can_ring_pop(&r->rx.can,&f);++i) {}
@@ -31,6 +32,7 @@ static inline void cb_irq_runtime_step(cb_irq_runtime *r,const cb_mmio *io,uint3
   for(unsigned i=0;i<8&&cb_can_ring_pop(&r->rx.can,&f);++i) { ++a->can.frames; a->now=f.tick; cb_runtime_frame(a,&f.frame); }
  }
  a->now=now;
+ if(a->fuel.seen && (uint32_t)(now-a->fuel.tick)>250) cb_fuel_break(&a->fuel);
  cb_signal_expire(&a->vehicle.turns,now,CB_TELEMETRY_TTL);
  cb_signal_expire(&a->vehicle.ignition,now,CB_TELEMETRY_TTL);
  cb_signal_expire(&a->vehicle.coolant,now,CB_TELEMETRY_TTL);

@@ -24,5 +24,13 @@ int main(void) {
  assert(cb_vehicle_decode(&v,&f,150)&&v.body.doors==0x88);
  cb_domains_expire(&v,200,100);assert(v.domain_valid==2);
  cb_domains_expire(&v,250,100);assert(v.domain_valid==0);
+ cb_fuel_counter fuel={0};
+ f=(cb_can_frame){.id=0x420,.len=8,.data={80,0,255}};
+ assert(cb_fuel_observe(&fuel,&f,0,250,32));
+ f.data[2]=1;assert(cb_fuel_observe(&fuel,&f,100,250,32)&&fuel.steps==2);
+ f.data[2]=223;assert(cb_fuel_observe(&fuel,&f,200,250,32)&&fuel.steps==2&&fuel.gaps==1);
+ cb_fuel_break(&fuel);assert(!fuel.seen&&fuel.gaps==2);
+ f.data[2]=5;assert(cb_fuel_observe(&fuel,&f,300,250,32)&&fuel.steps==2);
+ f.data[2]=6;assert(cb_fuel_observe(&fuel,&f,600,250,32)&&fuel.steps==2&&fuel.gaps==3);
  return 0;
 }
