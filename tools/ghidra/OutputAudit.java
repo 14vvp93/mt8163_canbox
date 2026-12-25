@@ -23,7 +23,7 @@ public class OutputAudit extends GhidraScript {
     public void run() throws Exception {
         long[] anchors = {0x0800295c,0x080064a6,0x080064aa,0x080038a8,
             0x08003a28,0x08003850,0x0800357c,0x080053d8,
-            0x08004ca0,0x08004f60,0x08004f88,0x08004ccc,
+            0x08002948,0x080029e4,0x08002a08,0x08002a60,0x08004ca0,0x08004f60,0x08004f88,0x08004ccc,
             0x080039c4,0x080039e2,0x08002cac,0x08007624,0x080077cc,0x08007880};
         long[] targets = {0x200000eb,0x200000ec,0x200000ed,0x200003ec,
             0x40010818,0x40010c18,0x40011018,0x40010828,0x40010c28,0x40011028};
@@ -87,6 +87,17 @@ public class OutputAudit extends GhidraScript {
         analyzeChanges(currentProgram);
         try (PrintWriter out = new PrintWriter(getScriptArgs()[0])) {
             out.println("Image base: " + currentProgram.getImageBase());
+            for(long n=0x08007b5c;n<0x08007b7c;n+=16) {
+                long src=Integer.toUnsignedLong(memory.getInt(toAddr(n)));
+                long dst=Integer.toUnsignedLong(memory.getInt(toAddr(n+4)));
+                long len=Integer.toUnsignedLong(memory.getInt(toAddr(n+8)));
+                long fn=Integer.toUnsignedLong(memory.getInt(toAddr(n+12)));
+                out.printf("SCATTER %08x src=%08x dst=%08x len=%08x fn=%08x%n",n,src,dst,len,fn);
+                if(src>=0x08002800 && src<0x08020000 && dst>=0x20000000 && dst<0x20010000) {
+                    for(long a=src;a<Math.min(src+256,0x08020000);a+=4)
+                        out.printf("SCATTER DATA %08x %08x%n",a,memory.getInt(toAddr(a)));
+                }
+            }
             // Resolve reset trampoline and dump startup words for scatter-load analysis.
             for (long n=0x0800295c;n<0x08002a68;n+=4)
                 out.printf("STARTUP %08x %08x%n",n,memory.getInt(toAddr(n)));
