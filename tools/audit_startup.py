@@ -112,3 +112,13 @@ for i,line in enumerate(lines):
                 print(f"\nPayload-area pointer {v:#010x}")
                 print("\n".join(lines[max(0,i-4):i+90]))
                 break
+
+print("\nSoftware serial initialization evidence:")
+for line in lines:
+    m = re.match(r"\s*([0-9a-f]+):", line)
+    if m and 0x08003a28 <= int(m[1],16) < 0x08003b10:
+        print(line)
+for i,line in enumerate(lines):
+    if re.search(r"\b(?:bl|b\.w)\s+(?:0x)?0?800(?:3a28|38a8)\b",line):
+        print("\nSoftware serial caller:")
+        print("\n".join(lines[max(0,i-20):i+4]))
