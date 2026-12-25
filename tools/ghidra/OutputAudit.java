@@ -141,6 +141,24 @@ public class OutputAudit extends GhidraScript {
                     refs(toAddr(n),out);
                 }
             }
+            // Resolve literal loads and print instructions for every GPIO helper caller.
+            for(long helper:new long[]{0x080064a6,0x080064aa}) {
+                for(Reference ref:getReferencesTo(toAddr(helper))) {
+                    Address site=ref.getFromAddress();
+                    out.println("GPIO CALL "+site+" -> "+toAddr(helper));
+                    var ins=getInstructionAt(site);
+                    if(ins==null) continue;
+                    for(int k=0;k<12 && ins.getPrevious()!=null;k++) ins=ins.getPrevious();
+                    for(int k=0;k<16 && ins!=null;k++,ins=ins.getNext()) {
+                        out.println("  "+ins.getAddress()+" "+ins);
+                        for(Reference rr:ins.getReferencesFrom()) {
+                            Address a=rr.getToAddress();
+                            if(a.getOffset()>=0x08002800 && a.getOffset()<0x08007d2c && rr.getReferenceType().isData())
+                                out.printf("    literal %s = %08x%n",a,memory.getInt(a));
+                        }
+                    }
+                }
+            }
             DecompInterface d = new DecompInterface();
             try {
                 if (!d.openProgram(currentProgram)) throw new Exception("Decompiler open failed");
