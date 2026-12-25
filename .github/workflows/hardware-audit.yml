@@ -48,7 +48,7 @@ jobs:
           test -s gpio.txt
           cat gpio.txt
           { echo '## GPIO output evidence'; echo '```text'; cat gpio.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: hardware-audit
           retention-days: 30

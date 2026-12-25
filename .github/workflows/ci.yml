@@ -44,7 +44,7 @@ jobs:
           cd coverage
           set -o pipefail
           gcov -b -c ../build/CMakeFiles/core_test.dir/protocol/codec.c.gcno | tee summary.txt
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: host-test-results
@@ -84,7 +84,7 @@ jobs:
               missed = [str(l['line_number']) for l in f['lines'] if l['count'] == 0 and not l.get('gcovr/excluded', False)]
               print(f'{p}: missed lines {", ".join(missed) or "none"}')
           PY
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: full-code-audit
@@ -122,7 +122,7 @@ jobs:
           arm-none-eabi-objdump -h /tmp/app-link-probe.elf > bench-link-only/sections.txt
           printf '%s\n' 'LINK ONLY: qualification disabled. Do not flash.' > bench-link-only/README.txt
           (cd bench-link-only && sha256sum app-link-probe.elf > SHA256SUMS)
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: canbox-0.0.1-link-only
           path: bench-link-only/

@@ -38,7 +38,7 @@ jobs:
           "$headless" /tmp/project canbox -import /tmp/full-flash.bin -loader BinaryLoader -loader-baseAddr 0x08000000 -processor ARM:LE:32:Cortex -analysisTimeoutPerFile 600 -scriptPath "$GITHUB_WORKSPACE/tools/ghidra" -postScript OutputAudit.java "$GITHUB_WORKSPACE/output-audit.txt" -deleteProject
           grep -q '^AUDIT COMPLETE' output-audit.txt
           cat output-audit.txt
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ghidra-output-audit
