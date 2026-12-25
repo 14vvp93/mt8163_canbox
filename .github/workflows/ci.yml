@@ -114,3 +114,16 @@ jobs:
           tar -xJf /tmp/arm.tar.xz --strip-components=1 -C "$HOME/arm-toolchain"
       - run: echo "$HOME/arm-toolchain/bin" >> "$GITHUB_PATH"
       - run: arm-none-eabi-gcc --version && bash tools/arm_check.sh
+      - name: Collect non-deployable ARM link artifact
+        run: |
+          mkdir -p bench-link-only
+          cp /tmp/app-link-probe.elf bench-link-only/
+          arm-none-eabi-size /tmp/app-link-probe.elf > bench-link-only/size.txt
+          arm-none-eabi-objdump -h /tmp/app-link-probe.elf > bench-link-only/sections.txt
+          printf '%s\n' 'LINK ONLY: qualification disabled. Do not flash.' > bench-link-only/README.txt
+          (cd bench-link-only && sha256sum app-link-probe.elf > SHA256SUMS)
+      - uses: actions/upload-artifact@v6
+        with:
+          name: canbox-0.0.1-link-only
+          path: bench-link-only/
+          if-no-files-found: error
