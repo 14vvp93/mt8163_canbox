@@ -118,6 +118,9 @@ jobs:
         run: |
           mkdir -p bench-link-only
           cp /tmp/app-link-probe.elf bench-link-only/
+          arm-none-eabi-objcopy -O binary /tmp/app-link-probe.elf /tmp/app-link-probe.bin
+          python3 -c 'import struct,pathlib; b=pathlib.Path("/tmp/app-link-probe.bin").read_bytes(); sp,pc=struct.unpack_from("<II",b); assert 512<=len(b)<=114*1024; assert sp==0x20002000; assert pc&1 and 0x08002800<=pc<0x08002800+len(b); print("Application vector and image bounds verified:",len(b),"bytes")'
+          rm /tmp/app-link-probe.bin
           arm-none-eabi-size /tmp/app-link-probe.elf > bench-link-only/size.txt
           arm-none-eabi-objdump -h /tmp/app-link-probe.elf > bench-link-only/sections.txt
           printf '%s\n' 'LINK ONLY: qualification disabled. Do not flash.' > bench-link-only/README.txt
