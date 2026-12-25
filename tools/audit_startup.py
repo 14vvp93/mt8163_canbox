@@ -45,3 +45,15 @@ for lo, hi in [(0x08002cd0,0x08002d30),(0x08003718,0x08003764),(0x08006dc0,0x080
         m = re.match(r"\s*([0-9a-f]+):", line)
         if m and lo <= int(m[1],16) < hi:
             print(line)
+
+# GPIO output helpers and status handlers in the pinned full image.
+for i, line in enumerate(lines):
+    if re.search(r"\b(?:bl|b\.w)\s+(?:0x)?0?800(?:6496|3ffc)\b", line):
+        print("\nGPIO helper caller:")
+        print("\n".join(lines[max(0,i-12):i+4]))
+for lo, hi in [(0x08004fa0,0x08005060),(0x080053d8,0x080054dc),(0x08007760,0x08007920),(0x08003800,0x08003900)]:
+    print(f"\nOutput candidate range {lo:#x}..{hi:#x}")
+    for line in lines:
+        m = re.match(r"\s*([0-9a-f]+):", line)
+        if m and lo <= int(m[1],16) < hi:
+            print(line)
