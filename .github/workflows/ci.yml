@@ -65,9 +65,25 @@ jobs:
       - run: cmake --build audit-build --parallel 2
       - run: ctest --test-dir audit-build --output-on-failure --output-junit audit-tests.xml
       - name: Full firmware coverage
+        if: always()
         run: |
           mkdir -p audit-coverage
           gcovr --root . --filter 'firmware/' --filter 'protocol/' --html-details audit-coverage/index.html --json audit-coverage/coverage.json --print-summary audit-build
+      - name: Uncovered source inventory
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          report = json.loads(pathlib.Path('audit-coverage/coverage.json').read_text())
+          files = {f['file']: f for f in report['files']}
+          for p in sorted(p for root in ('firmware', 'protocol') for p in pathlib.Path(root).rglob('*') if p.suffix in ('.c', '.h', '.ld')):
+              f = files.get(str(p))
+              if f is None:
+                  print(f'{p}: NOT IN HOST COVERAGE')
+                  continue
+              missed = [str(l['line_number']) for l in f['lines'] if l['count'] == 0 and not l.get('gcovr/excluded', False)]
+              print(f'{p}: missed lines {", ".join(missed) or "none"}')
+          PY
       - uses: actions/upload-artifact@v6
         if: always()
         with:
