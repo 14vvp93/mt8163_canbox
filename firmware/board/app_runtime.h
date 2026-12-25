@@ -13,7 +13,7 @@ typedef struct {
 } cb_app_runtime;
 /* Start only after qualified board startup, with a running tick. */
 static inline bool cb_app_watchdog_start(cb_app_runtime *r,const cb_mmio *io,bool qualified,uint32_t now){
- if(r->watchdog_active||!cb_wwdg_start(io,qualified))return false;
+ if(r->health.fault||r->watchdog_active||!cb_wwdg_start(io,qualified))return false;
  r->health=(cb_health){.last=now};
  r->watchdog_active=true;
  return true;
