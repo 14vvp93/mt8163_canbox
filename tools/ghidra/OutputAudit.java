@@ -22,7 +22,9 @@ public class OutputAudit extends GhidraScript {
     }
     public void run() throws Exception {
         long[] anchors = {0x0800295c,0x080064a6,0x080064aa,0x080038a8,
-            0x08003a28,0x08003852,0x0800357c,0x080053d8};
+            0x08003a28,0x08003850,0x0800357c,0x080053d8,
+            0x08004ca0,0x08004f60,0x08004f88,0x08004ccc,
+            0x080039c4,0x080039e2,0x08002cac,0x08007624,0x080077cc,0x08007880};
         long[] targets = {0x200000eb,0x200000ec,0x200000ed,0x200003ec,
             0x40010818,0x40010c18,0x40011018,0x40010828,0x40010c28,0x40011028};
         var ctx = currentProgram.getProgramContext();
@@ -33,10 +35,11 @@ public class OutputAudit extends GhidraScript {
                 if (thumb != null) ctx.setValue(thumb,a,a,BigInteger.ONE);
                 disassemble(a);
             }
-            Function f = getFunctionAt(a);
+            Function f = getFunctionContaining(a);
             if (f == null) f = createFunction(a,null);
             collect(f);
         }
+        analyzeChanges(currentProgram);
         try (PrintWriter out = new PrintWriter(getScriptArgs()[0])) {
             out.println("Image base: " + currentProgram.getImageBase());
             for (long n : anchors) { out.println("Target " + toAddr(n)); refs(toAddr(n),out); }
