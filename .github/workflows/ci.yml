@@ -1,19 +1,51 @@
-name: Foundation CI
+name: Firmware CI
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
   foundation:
     runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.scope.outputs.code }}
     steps:
       - uses: actions/checkout@v6
-      - name: Validate foundation
-        run: python3 tests/check_foundation.py
-      - name: Build and test portable core
+        with:
+          fetch-depth: 0
+      - run: python3 tests/check_foundation.py
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
         run: |
-          cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -g -Iprotocol -Ifirmware/core protocol/codec.c tests/core_test.c -o /tmp/core_test
-          /tmp/core_test
-      - name: Test board calculations
+          code=true
+          if [[ "$EVENT" == push && -n "$BEFORE" ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            if git diff --quiet "$BEFORE" HEAD -- . ':(exclude)docs/**' ':(exclude)*.md'; then code=false; fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+  host:
+    needs: foundation
+    if: needs.foundation.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: cmake -S . -B build -G Ninja
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build --output-on-failure --parallel 2
+  arm:
+    needs: foundation
+    if: needs.foundation.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v4
+        id: toolchain
+        with:
+          path: ~/arm-toolchain
+          key: arm-gnu-14.2.rel1-linux-x86_64-v1
+      - if: steps.toolchain.outputs.cache-hit != 'true'
         run: |
-          cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Ifirmware/board -Ifirmware/drivers tests/board_test.c -o /tmp/board_test
-          /tmp/board_test
+          mkdir -p "$HOME/arm-toolchain"
+          curl --fail --location --retry 3 --max-time 300 https://developer.arm.com/-/media/Files/downloads/gnu/14.2.rel1/binrel/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi.tar.xz -o /tmp/arm.tar.xz
+          tar -xJf /tmp/arm.tar.xz --strip-components=1 -C "$HOME/arm-toolchain"
+      - run: echo "$HOME/arm-toolchain/bin" >> "$GITHUB_PATH"
+      - run: arm-none-eabi-gcc --version && bash tools/arm_check.sh

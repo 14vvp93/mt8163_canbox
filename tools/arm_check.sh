@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+arm-none-eabi-gcc -std=c11 -mcpu=cortex-m4 -mthumb -ffreestanding -Wall -Wextra -Werror -Os -Ifirmware/board -Ifirmware/drivers -c firmware/board/compile_probe.c -o /tmp/board.o
+arm-none-eabi-gcc -std=c11 -mcpu=cortex-m4 -mthumb -ffreestanding -Wall -Wextra -Werror -Os -Iprotocol -c protocol/codec.c -o /tmp/codec.o
+arm-none-eabi-gcc -std=c11 -mcpu=cortex-m4 -mthumb -ffreestanding -Wall -Wextra -Werror -Os -Ifirmware/drivers -Ifirmware/core -c firmware/board/irq_probe.c -o /tmp/irq.o
+arm-none-eabi-gcc -std=c11 -mcpu=cortex-m4 -mthumb -ffreestanding -Wall -Wextra -Werror -Os -Iprotocol -Ifirmware/drivers -Ifirmware/core -Ifirmware/vehicle -Ifirmware/safety -c firmware/board/irq_runtime_probe.c -o /tmp/irq_runtime.o
+arm-none-eabi-size /tmp/irq_runtime.o
+arm-none-eabi-gcc -std=c11 -mcpu=cortex-m4 -mthumb -ffreestanding -Wall -Wextra -Werror -Os -Iprotocol -Ifirmware/drivers -Ifirmware/core -Ifirmware/vehicle -Ifirmware/safety -c firmware/board/irq_control_probe.c -o /tmp/irq_control.o
+arm-none-eabi-gcc -std=gnu11 -mcpu=cortex-m4 -mthumb -ffreestanding -fno-builtin -Wall -Wextra -Werror -Os -nostdlib -Wl,--build-id=none -T firmware/board/probe.ld firmware/board/startup.c firmware/board/startup_probe.c -o /tmp/startup.elf
+arm-none-eabi-size /tmp/startup.elf
+arm-none-eabi-objdump -h /tmp/startup.elf
