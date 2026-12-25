@@ -15,3 +15,7 @@ Prior working firmware: https://github.com/14vvp93/mt8163_canbus/blob/main/firmw
 Recovery backup: https://github.com/14vvp93/public_worker/blob/main/canbox/full-flash-128k.bin
 
 Do not reopen MCU selection without new contradictory evidence. Use the selected target's peripheral definitions and prior working implementation as references. Remaining qualification concerns the new firmware: actual usable SRAM and bootloader reservations, flash/update boundaries, peripheral initialization, output pin assignment and polarity, power/sleep behavior and recovery. No flashable release until these safety gates pass.
+
+## Stock low-power audit
+
+Hardware audit [#28](https://github.com/14vvp93/mt8163_canbox/actions/runs/51853833026) and firmware CI #190 passed. Linear Thumb disassembly of the pinned full flash produced no WFI/WFE/SEV candidates and no direct SCR literal references. The sole PWR literal reference is in bootloader code at 0x080010ae, with bits 9..10 inspected/modified; this is not evidence of application sleep. RCC/CAN references exist. Linear disassembly and literal matching do not exclude computed addresses, sleep-on-exit or missed instruction boundaries. Physical supply topology remains unknown. Do not implement speculative deep sleep or activate the existing sleep policy until stock adapter input voltage and current are measured with ACC on/off and after vehicle bus inactivity. If power is physically removed, no dedicated deep-sleep state is required; otherwise qualify idle current and wake behavior. No hardware acceptance claimed.
