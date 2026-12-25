@@ -64,7 +64,7 @@ public class OutputAudit extends GhidraScript {
     }
     private void reportAccess(PrintWriter out,Function f,ghidra.program.model.pcode.PcodeOp op,long a,int size,String kind) {
         if((a<0x200000eeL && a+size>0x200000eaL) ||
-           (a<0x200003c8L && a+size>0x200003c7L) ||
+           (a<0x20000404L && a+size>0x200003b4L) ||
            (a>=0x40010800L && a<0x40011400L) ||
            (a>=0x40007000L && a<0x40007040L) || a==0xe000ed10L)
             out.printf("ACCESS %s %s %s %08x size=%d %s%n",f.getEntryPoint(),op.getSeqnum().getTarget(),kind,a,size,op);
@@ -293,6 +293,14 @@ public class OutputAudit extends GhidraScript {
                                 if(mnemonic.equals("CALL") || mnemonic.equals("CALLIND"))
                                     out.println("CALL EDGE "+f.getEntryPoint()+" "+op.getSeqnum().getTarget()+" "+op);
                                 if(mnemonic.equals("CALL")) {
+                                    StringBuilder resolved=new StringBuilder();
+                                    boolean relevant=false;
+                                    for(int k=1;k<op.getNumInputs();k++) {
+                                        Long v=addressOf(op.getInput(k),0);
+                                        resolved.append(" arg").append(k).append("=").append(v==null?"?":Long.toHexString(v));
+                                        if(v!=null && ((v>=0x20000300L && v<0x20000404L) || (v>=0x20000000L && v<=0x200000edL))) relevant=true;
+                                    }
+                                    if(relevant)out.println("STRUCT CALL "+f.getEntryPoint()+" "+op.getSeqnum().getTarget()+" "+op.getInput(0)+resolved);
                                     for(int k=1;k<op.getNumInputs();k++) {
                                         Long a=addressOf(op.getInput(k),0);
                                         if(a!=null && ((a>=0x20000000L && a<0x20002700L) ||
