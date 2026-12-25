@@ -209,6 +209,13 @@ public class OutputAudit extends GhidraScript {
                 if(f.getEntryPoint().getOffset()>=0x08002800)break;
                 collect(f);
             }
+            // Resolve status aliases through decompiler high p-code, including
+            // constant base plus offset accesses and direct global operands.
+            var all=currentProgram.getFunctionManager().getFunctions(true);
+            while(all.hasNext()) {
+                Function f=all.next();
+                if(f.getEntryPoint().getOffset()>=0x08002800)collect(f);
+            }
             DecompInterface d = new DecompInterface();
             try {
                 if (!d.openProgram(currentProgram)) throw new Exception("Decompiler open failed");
@@ -217,7 +224,23 @@ public class OutputAudit extends GhidraScript {
                     out.println("\nFUNCTION " + f.getEntryPoint() + " " + f.getName());
                     var res = d.decompileFunction(f,30,monitor);
                     if (res.decompileCompleted()) {
-                        out.println(res.getDecompiledFunction().getC());
+                        String code=res.getDecompiledFunction().getC();
+                        if(f.getEntryPoint().getOffset()<0x08002800 || code.contains("DAT_080") || code.contains("200000ed"))
+                            out.println(code);
+                        var high=res.getHighFunction();
+                        if(high!=null) {
+                            var ops=high.getPcodeOps();
+                            while(ops.hasNext()) {
+                                var op=ops.next();
+                                for(int k=0;k<op.getNumInputs();k++) {
+                                    var v=op.getInput(k);
+                                    if(v==null)continue;
+                                    long a=v.getOffset();
+                                    if(a>=0x200000e8 && a<=0x200000ef)
+                                        out.println("STATUS OPERAND "+f.getEntryPoint()+" "+op.getSeqnum().getTarget()+" "+op);
+                                }
+                            }
+                        }
                         count++;
                     } else out.println("Decompile failed: " + res.getErrorMessage());
                 }
