@@ -24,6 +24,23 @@ int main(void) {
     size_t n=cb_encode(&p,wire,sizeof wire);
     for(size_t i=0;i<n;++i) assert(cb_rx_byte(&rx,wire[i],&q)==(i==n-1));
     wire[1]^=1; assert(!cb_decode(wire,n,&q));
+    /* Rejected encoding must not modify the destination. */
+    memset(wire,0xa5,sizeof wire);
+    assert(!cb_encode(&p,wire,0));
+    for(size_t i=0;i<sizeof wire;++i) assert(wire[i]==0xa5);
+    /* COBS block overruns and decoded buffer overflow. */
+    const uint8_t bad[]={4,1,0};
+    assert(!cb_decode(bad,sizeof bad,&q));
+    const uint8_t embedded[]={3,1,0,0};
+    assert(!cb_decode(embedded,sizeof embedded,&q));
+    memset(wire,1,sizeof wire);
+    wire[sizeof wire-1]=0;
+    assert(!cb_decode(wire,sizeof wire,&q));
+    memset(wire,1,sizeof wire);
+    wire[0]=255;wire[255]=8;wire[263]=0;
+    assert(!cb_decode(wire,sizeof wire,&q));
+    assert(!cb_decode(wire,0,&q));
+    assert(!cb_decode(wire,sizeof wire+1,&q));
     cb_timer t={UINT32_MAX-4,10}; assert(!cb_due(&t,3)); assert(cb_due(&t,5)); assert(!cb_due(&t,5));
     cb_queue b={0}; uint8_t v;
     for(unsigned i=0;i<CB_QUEUE_CAP;++i) assert(cb_push(&b,(uint8_t)i));
