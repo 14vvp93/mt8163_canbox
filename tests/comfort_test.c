@@ -49,5 +49,31 @@ int main(void) {
  assert(packet.type==0x11&&packet.payload[0]==2&&packet.payload[5]==3&&packet.payload[1]==0);
  v.domain_valid=0;packet=(cb_packet){0};cb_domain_packet(&v,2,&packet,3);
  assert(packet.type==0x12&&packet.payload[0]==0);
+ /* Exercise every airflow selector and the invalid selector. */
+ const uint8_t a[]={1,1,0,4,4,5}, b[]={0,128,128,128,0,0};
+ for(unsigned i=0;i<6;++i){
+  f=(cb_can_frame){.id=0x2a0,.len=4,.data={2,0x22,a[i],(uint8_t)(b[i]|8)}};
+  assert(cb_vehicle_decode(&v,&f,300));
+  assert(v.climate.airflow==(i<5?i+1:0));
+  assert(v.climate.airflow_valid==(i<5));
+ }
+ packet=(cb_packet){0};cb_domain_packet(&v,2,&packet,4);
+ assert(packet.type==0x12&&packet.payload[0]==3&&packet.payload[3]==44&&packet.payload[5]==1);
+ f=(cb_can_frame){.id=0x400,.len=8,.data={0,42,0,65,255,254,1,44}};
+ assert(cb_vehicle_decode(&v,&f,301));
+ packet=(cb_packet){0};cb_domain_packet(&v,3,&packet,5);
+ assert(packet.type==0x13&&packet.len==9&&packet.payload[0]==13&&packet.payload[1]==65&&packet.payload[5]==44&&packet.payload[6]==1);
+ f=(cb_can_frame){.id=0x460,.len=8,.data={0,0x60}};
+ assert(cb_vehicle_decode(&v,&f,302)&&v.belts==3);
+ f=(cb_can_frame){.id=0x433,.len=8,.data={0x88}};
+ assert(cb_vehicle_decode(&v,&f,303));
+ packet=(cb_packet){0};cb_domain_packet(&v,1,&packet,6);
+ assert(packet.payload[0]==3&&packet.payload[1]==0x88&&packet.payload[5]==3);
+ cb_domain_packet(&v,4,&packet,7);assert(packet.len==0);
+ const uint16_t ids[]={0x433,0x400,0x2a0,0x460,0x777};
+ for(unsigned i=0;i<5;++i){
+  f=(cb_can_frame){.id=ids[i],.len=1};
+  assert(!cb_vehicle_decode(&v,&f,400));
+ }
  return 0;
 }
