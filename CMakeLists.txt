@@ -220,3 +220,7 @@ add_test(NAME steering_service_test COMMAND steering_service_test)
 add_executable(peripheral_start_test tests/peripheral_start_test.c)
 target_include_directories(peripheral_start_test PRIVATE firmware/board firmware/drivers)
 add_test(NAME peripheral_start_test COMMAND peripheral_start_test)
+
+add_executable(analog_start_test tests/analog_start_test.c)
+target_include_directories(analog_start_test PRIVATE firmware/board firmware/drivers)
+add_test(NAME analog_start_test COMMAND analog_start_test)
