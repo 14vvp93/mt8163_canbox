@@ -20,10 +20,19 @@ typedef struct {
     cb_link link;
     cb_can_stats can;
     cb_tx_gate gate;
-    uint32_t now;
+    uint32_t now, reverse_tick;
+    bool reverse_seen;
 } cb_runtime;
 static inline void cb_runtime_frame(void *ctx,const cb_can_frame *f) {
     cb_runtime *r=ctx;
+    if(!f->extended && f->id==0x433) {
+        bool valid=!f->remote && f->len==8;
+        if(r->reverse_seen && (uint32_t)(r->now-r->reverse_tick)>=CB_REVERSE_TTL_MS)
+            (void)cb_reverse_step(&r->link.reverse,r->now,false,false);
+        r->reverse_seen=valid;
+        r->reverse_tick=r->now;
+        (void)cb_reverse_step(&r->link.reverse,r->now,valid,valid && (f->data[3]&2u)!=0);
+    }
     if(cb_samples_observe(&r->samples,f,r->now)) {
         cb_vehicle_decode(&r->vehicle,f,r->now);
         if(f->id==0x420) {
@@ -39,6 +48,11 @@ static inline void cb_runtime_step(cb_runtime *r,const cb_mmio *io,uint32_t can_
     cb_can_poll(io,can_base,&r->can,&r->gate,cb_runtime_frame,r,8);
     if(r->can.overruns!=overruns || r->can.bus_off ||
        (r->fuel.seen && (uint32_t)(now-r->fuel.tick)>250)) cb_fuel_break(&r->fuel);
+    if(r->can.overruns!=overruns || r->can.bus_off ||
+       (uint32_t)(now-r->reverse_tick)>=CB_REVERSE_TTL_MS) {
+        r->reverse_seen=false;
+        (void)cb_reverse_step(&r->link.reverse,now,false,false);
+    }
     cb_signal_expire(&r->vehicle.turns,now,CB_TELEMETRY_TTL);
     cb_signal_expire(&r->vehicle.ignition,now,CB_TELEMETRY_TTL);
     cb_signal_expire(&r->vehicle.coolant,now,CB_TELEMETRY_TTL);

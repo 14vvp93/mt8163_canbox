@@ -18,6 +18,21 @@ int main(void) {
  assert(cb_push(&r.app.link.tx,42));
  cb_irq_runtime_step(&r,&io,0,4); uint8_t v;
  assert(cb_uart_ring_pop(&r.tx,&v)&&v==42);
+ cb_can_frame rev={.id=0x433,.len=8,.data={0,0,0,2}};
+ assert(cb_can_ring_push(&r.rx.can,(cb_can_event){rev,10}));
+ cb_irq_runtime_step(&r,&io,0,10);
+ assert(r.app.link.reverse.pending);
+ assert(cb_can_ring_push(&r.rx.can,(cb_can_event){rev,410}));
+ cb_irq_runtime_step(&r,&io,0,410);
+ assert(r.app.link.reverse.active);
+ rev.data[3]=0;
+ assert(cb_can_ring_push(&r.rx.can,(cb_can_event){rev,420}));
+ rev.data[3]=2;
+ assert(cb_can_ring_push(&r.rx.can,(cb_can_event){rev,421}));
+ cb_irq_runtime_step(&r,&io,0,421);
+ assert(!r.app.link.reverse.active && r.app.link.reverse.since==421);
+ cb_irq_runtime_step(&r,&io,0,921);
+ assert(!r.app.reverse_seen && !r.app.link.reverse.pending);
  printf("IRQ runtime host size: %zu bytes\n",sizeof r);
  return 0;
 }

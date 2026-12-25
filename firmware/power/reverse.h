@@ -2,7 +2,7 @@
 #define CB_REVERSE_H
 #include <stdbool.h>
 #include <stdint.h>
-enum { CB_REVERSE_DEFAULT_MS=400, CB_REVERSE_MAX_MS=2000, CB_REVERSE_STEP_MS=10 };
+enum { CB_REVERSE_DEFAULT_MS=400, CB_REVERSE_MAX_MS=2000, CB_REVERSE_STEP_MS=10, CB_REVERSE_TTL_MS=500 };
 typedef struct {
  uint32_t since;
  uint16_t delay_ms;

@@ -1,0 +1,7 @@
+# Preflight safety package
+
+The link-only image reserves the last 4 KiB of flash. Application range is 0x08002800..0x0801efff (114 KiB). The first reserved 2 KiB is a candidate settings region, the last 2 KiB is boot metadata. Range predicates are not permission to erase or program. Actual erase geometry and IAP preservation remain unqualified; no persistent writes are enabled.
+
+Reverse request is evaluated on each standard 0x433 frame, including malformed frames (invalidate), not only after draining the queue. A provisional 500 ms freshness limit is independent of telemetry freshness. A gap, malformed frame, CAN loss or bus-off clears the request. Activation requires fresh repeated frames and the configured delay. No GPIO output is enabled. The timeout requires validation against actual capture cadence before deployment.
+
+ACC physical direction remains unknown. No power switching or sleep mode is enabled. Release 0.0.1 remains blocked by electrical qualification, memory geometry, startup and runtime audit, and bench validation.
