@@ -65,6 +65,8 @@ jobs:
           /tmp/comfort_test
           cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Ifirmware/vehicle tests/keys_test.c -o /tmp/keys_test
           /tmp/keys_test
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -Iprotocol -Ifirmware/drivers -Ifirmware/vehicle -Ifirmware/core tests/key_service_test.c -o /tmp/key_service_test
+          /tmp/key_service_test
       - name: Link startup probe (not flashable)
         run: |
           arm-none-eabi-gcc -std=gnu11 -mcpu=cortex-m4 -mthumb -ffreestanding -fno-builtin -Wall -Wextra -Werror -Os -nostdlib -Wl,--build-id=none -T firmware/board/probe.ld firmware/board/startup.c firmware/board/startup_probe.c -o /tmp/startup.elf
