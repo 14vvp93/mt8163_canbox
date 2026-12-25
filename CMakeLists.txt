@@ -260,3 +260,7 @@ add_test(NAME settings_log_test COMMAND settings_log_test)
 add_executable(settings_write_test tests/settings_write_test.c)
 target_include_directories(settings_write_test PRIVATE firmware/storage)
 add_test(NAME settings_write_test COMMAND settings_write_test)
+
+add_executable(settings_flash_test tests/settings_flash_test.c)
+target_include_directories(settings_flash_test PRIVATE firmware/drivers)
+add_test(NAME settings_flash_test COMMAND settings_flash_test)

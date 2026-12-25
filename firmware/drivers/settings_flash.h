@@ -1,0 +1,32 @@
+#ifndef CB_SETTINGS_FLASH_H
+#define CB_SETTINGS_FLASH_H
+#include "mmio.h"
+#include "../storage/flash_layout.h"
+enum { CB_F_KEY=0x40022004, CB_F_STS=0x4002200c, CB_F_CTRL=0x40022010,
+ CB_F_BUSY=1, CB_F_ERRORS=0x5c, CB_F_CLEAR=0x7c, CB_F_LOCK=0x80, CB_F_PG=1 };
+typedef struct { const cb_mmio *io; unsigned budget; bool qualified,fault; } cb_settings_flash;
+/* Offline only. Caller must qualify supply, timing, interrupt and watchdog isolation.
+ * A busy timeout is terminal; do not attempt another operation or resume runtime. */
+static inline bool cb_settings_flash_word(void *ctx,uint32_t addr,uint32_t word){
+ cb_settings_flash *f=ctx;
+ if(!f->qualified||f->fault||!f->budget||addr%4||!cb_flash_settings_range(addr,4))return false;
+ const cb_mmio *io=f->io;
+ uint32_t ctrl=io->read(io->ctx,CB_F_CTRL);
+ if((io->read(io->ctx,CB_F_STS)&CB_F_BUSY)||!(ctrl&CB_F_LOCK)||(ctrl&0x77)||
+    io->read(io->ctx,addr)!=UINT32_MAX)return false;
+ io->write(io->ctx,CB_F_KEY,0x45670123);
+ io->write(io->ctx,CB_F_KEY,0xcdef89ab);
+ if(io->read(io->ctx,CB_F_CTRL)&CB_F_LOCK){f->fault=true;return false;}
+ io->write(io->ctx,CB_F_STS,CB_F_CLEAR);
+ io->write(io->ctx,CB_F_CTRL,(ctrl&~CB_F_LOCK)|CB_F_PG);
+ io->write(io->ctx,addr,word);
+ unsigned n=f->budget;
+ uint32_t status;
+ do {status=io->read(io->ctx,CB_F_STS);} while((status&CB_F_BUSY)&&--n);
+ if(status&CB_F_BUSY){f->fault=true;return false;}
+ io->write(io->ctx,CB_F_CTRL,ctrl);
+ if((status&CB_F_ERRORS)||!(io->read(io->ctx,CB_F_CTRL)&CB_F_LOCK)||
+    io->read(io->ctx,addr)!=word){f->fault=true;return false;}
+ return true;
+}
+#endif
