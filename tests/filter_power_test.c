@@ -21,5 +21,20 @@ int main(void) {
  assert(!cb_idle_candidate(&p,5000,true,false,true));
  assert(!cb_idle_candidate(&p,5000,false,true,true));
  assert(!cb_idle_candidate(&p,5000,false,false,false));
+ cb_sleep_policy sleep={0};
+ assert(!cb_sleep_candidate(&sleep,10000,false,false));
+ cb_sleep_ignition(&sleep,100,true,true);
+ assert(!cb_sleep_candidate(&sleep,5099,false,false));
+ assert(cb_sleep_candidate(&sleep,5100,false,false));
+ assert(!cb_sleep_candidate(&sleep,5100,true,false));
+ assert(!cb_sleep_candidate(&sleep,5100,false,true));
+ cb_idle_activity(&sleep.idle,5100);
+ assert(!cb_sleep_candidate(&sleep,10099,false,false));
+ assert(cb_sleep_candidate(&sleep,10100,false,false));
+ cb_sleep_ignition(&sleep,10101,true,false);
+ assert(!cb_sleep_candidate(&sleep,20000,false,false));
+ cb_sleep_ignition(&sleep,20001,true,true);
+ cb_sleep_ignition(&sleep,20002,false,false);
+ assert(!cb_sleep_candidate(&sleep,30000,false,false));
  return 0;
 }
