@@ -2,13 +2,14 @@
 #include "board.h"
 #include "board_start.h"
 #include "reverse_output.h"
+#include "qualification.h"
 #include "../storage/settings_log.h"
 #include "../drivers/settings_flash.h"
 /* Separate authorization: board startup alone cannot authorize flash writes. */
-static volatile const bool iap_qualified=false;
-static volatile const bool can_tx_qualified=false;
-static volatile const bool reverse_qualified=false;
-static volatile const bool iap_geometry_qualified=false;
+static volatile const bool iap_qualified=CB_IAP_QUALIFIED;
+static volatile const bool can_tx_qualified=CB_CAN_TX_QUALIFIED;
+static volatile const bool reverse_qualified=CB_REVERSE_QUALIFIED;
+static volatile const bool iap_geometry_qualified=CB_IAP_GEOMETRY_QUALIFIED;
 extern uint32_t cb_ticks(void);
 static cb_app_runtime app;
 static uint32_t read_reg(void *ctx,uint32_t addr){(void)ctx;return *(volatile uint32_t *)addr;}
@@ -97,5 +98,5 @@ stop:
 }
 /* Volatile false keeps the integration path in the ARM link check.
  * No deployment authorization exists in this image. */
-static volatile const bool qualified=false;
+static volatile const bool qualified=CB_BOARD_QUALIFIED;
 void cb_entry(void){cb_integrated_entry(qualified);}
