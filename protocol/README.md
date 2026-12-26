@@ -16,3 +16,7 @@ All multi-byte fields LE. Invalid fields zero; candidate semantics remain experi
 
 ## Steering keys 0x14
 4 bytes: held key, released key, pressed key, flags (bit0 input initialized, bit1 event continuity lost). Key codes 0 none, 1 volume up, 2 volume down, 3 next, 4 previous, 5 mode, 6 mute. Release precedes press. Immediate change offer, snapshot every 100 ms, sequence increments only on success. If pending events collide or session resets, discard edges and mark loss; host cancels repeats and waits for a fresh press. Held snapshot is authoritative for cancellation, not a synthetic press. ADC service is integrated in the ARM link probe but hardware activation is not qualified. Host timeout and gesture routing remain pending.
+
+### Firmware identity (03)
+
+Empty GET_VERSION request, accepted before or after HELLO without changing session state. Response type 03 echoes sequence; 13 bytes: firmware major/minor/patch u8, protocol version u8, firmware kind u8 (1 = custom), eight ASCII model bytes RZ-MZD05. Invalid length ignored. VERSION and fw_version.h must agree in CI. This is running application identity, not stock IAP loader identity or cryptographic attestation.

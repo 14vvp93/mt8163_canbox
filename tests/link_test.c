@@ -6,6 +6,15 @@ static bool feed(cb_link *l,cb_packet *p,uint32_t now) {
     return result;
 }
 int main(void) {
+    cb_link version_link={0};
+    cb_packet query={.type=CB_GET_VERSION,.seq=17};
+    assert(!feed(&version_link,&query,0)&&!version_link.ready);
+    uint8_t version_wire[CB_WIRE_MAX];size_t vn=0;
+    while(cb_pop(&version_link.tx,&version_wire[vn]))++vn;
+    assert(cb_decode(version_wire,vn,&query)&&query.type==CB_GET_VERSION&&query.seq==17&&query.len==13);
+    const uint8_t expected[]={CB_FW_MAJOR,CB_FW_MINOR,CB_FW_PATCH,CB_VERSION,1,'R','Z','-','M','Z','D','0','5'};
+    for(unsigned i=0;i<sizeof expected;++i)assert(query.payload[i]==expected[i]);
+    query.len=1;assert(!feed(&version_link,&query,1)&&!version_link.tx.count);
     cb_link l={0}; cb_packet p={.type=CB_HELLO,.seq=42};
     assert(feed(&l,&p,UINT32_MAX-10)&&l.ready);
     uint8_t wire[CB_WIRE_MAX]; size_t n=0;

@@ -1,10 +1,11 @@
 #ifndef CB_LINK_H
 #define CB_LINK_H
 #include "codec.h"
+#include "fw_version.h"
 #include "queue.h"
 #include "uart.h"
 #include "../power/reverse.h"
-enum { CB_HELLO=1, CB_HEARTBEAT=2, CB_LINK_TIMEOUT=3000, CB_CONFIG=0x30, CB_ACK=0x7e, CB_ERROR=0x7f };
+enum { CB_HELLO=1, CB_HEARTBEAT=2, CB_GET_VERSION=3, CB_LINK_TIMEOUT=3000, CB_CONFIG=0x30, CB_ACK=0x7e, CB_ERROR=0x7f };
 typedef struct { cb_rx rx; cb_queue tx; uint32_t last_rx; bool ready; uint32_t faults; cb_reverse reverse; } cb_link;
 static inline bool cb_link_enqueue(void *ctx,const cb_packet *p) {
     cb_link *l=ctx; uint8_t wire[CB_WIRE_MAX];
@@ -37,6 +38,11 @@ static inline bool cb_link_receive(cb_link *l,uint8_t byte,uint32_t now) {
         l->ready=false;
         if(!cb_link_enqueue(l,&reply)) return false;
         l->ready=true; l->last_rx=now; return true;
+    }
+    if(p.type==CB_GET_VERSION && p.len==0) {
+        cb_packet reply={.type=CB_GET_VERSION,.seq=p.seq,.len=13,
+            .payload={CB_FW_MAJOR,CB_FW_MINOR,CB_FW_PATCH,CB_VERSION,1,'R','Z','-','M','Z','D','0','5'}};
+        (void)cb_link_enqueue(l,&reply);
     }
     if(l->ready && p.type==CB_CONFIG) {
         uint16_t ms=p.len==3?(uint16_t)(p.payload[1]|((uint16_t)p.payload[2]<<8)):0;
