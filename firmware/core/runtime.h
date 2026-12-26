@@ -24,10 +24,19 @@ typedef struct {
     cb_tx_gate gate;
     uint32_t now, reverse_tick;
     bool reverse_seen;
+    cb_signal illumination;
 } cb_runtime;
+static inline bool cb_illumination_active(const cb_runtime *r,uint32_t now){
+    return !r->can.bus_off && cb_signal_fresh(&r->illumination,now,CB_REVERSE_TTL_MS) && r->illumination.value;
+}
 static inline void cb_runtime_frame(void *ctx,const cb_can_frame *f) {
     cb_runtime *r=ctx;
     cb_idle_activity(&r->sleep.idle,r->now);
+    if(!f->extended && f->id==0x79d){
+        if(!f->remote && f->len>=1 && f->len<=8)
+            cb_signal_set(&r->illumination,(f->data[0]&4u)!=0,r->now);
+        else r->illumination.valid=false;
+    }
     if(!f->extended && f->id==0x285) {
         bool valid=!f->remote && f->len==3 &&
             (f->data[0]==0 || f->data[0]==0x40 || f->data[0]==0x60);
@@ -59,6 +68,7 @@ static inline void cb_runtime_step(cb_runtime *r,const cb_mmio *io,uint32_t can_
     if(r->can.overruns!=overruns || r->can.bus_off ||
        (uint32_t)(now-r->reverse_tick)>=CB_REVERSE_TTL_MS) {
         r->reverse_seen=false;
+        if(r->can.overruns!=overruns || r->can.bus_off)r->illumination.valid=false;
         (void)cb_reverse_step(&r->link.reverse,now,false,false);
     }
     cb_signal_expire(&r->vehicle.turns,now,CB_TELEMETRY_TTL);
