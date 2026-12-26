@@ -120,7 +120,6 @@ jobs:
           cp /tmp/app-link-probe.elf bench-link-only/
           arm-none-eabi-objcopy -O binary /tmp/app-link-probe.elf /tmp/app-link-probe.bin
           python3 -c 'import struct,pathlib; b=pathlib.Path("/tmp/app-link-probe.bin").read_bytes(); sp,pc=struct.unpack_from("<II",b); assert 512<=len(b)<=114*1024; assert sp==0x20002000; assert pc&1 and 0x08002800<=pc<0x08002800+len(b); print("Application vector and image bounds verified:",len(b),"bytes")'
-          rm /tmp/app-link-probe.bin
           arm-none-eabi-size /tmp/app-link-probe.elf > bench-link-only/size.txt
           arm-none-eabi-objdump -h /tmp/app-link-probe.elf > bench-link-only/sections.txt
           printf '%s\n' 'LINK ONLY: qualification disabled. Do not flash.' > bench-link-only/README.txt
@@ -130,11 +129,10 @@ jobs:
           name: canbox-0.0.1-link-only
           path: bench-link-only/
           if-no-files-found: error
-      - name: Verify stock UPG codec using synthetic non-deployable payload
+      - name: Verify stock UPG codec using integrated non-deployable payload
         run: |
           git clone --no-checkout https://github.com/14vvp93/mt8163_canbus.git /tmp/stock-codec
           git -C /tmp/stock-codec checkout --detach d3259d47ec9b751276d6289e1ab2ff789207048e
-          python3 -c 'import struct; b=bytearray(1024); struct.pack_into("<II",b,0,0x20002000,0x08002a01); open("/tmp/synthetic.bin","wb").write(b)'
           cd /tmp/stock-codec
-          node firmware/minimal_trip/package.mjs /tmp/synthetic.bin /tmp/synthetic.container
-          rm /tmp/synthetic.bin /tmp/synthetic.container
+          node firmware/minimal_trip/package.mjs /tmp/app-link-probe.bin /tmp/link-only.container
+          rm /tmp/app-link-probe.bin /tmp/link-only.container
