@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       confirmation:
-        description: 'Type BENCH-SWD-READY after confirming backup, SWD recovery, MCU geometry and isolated supply'
+        description: 'Type BENCH-SWD-READY after confirming backup, SWD recovery, 2 KiB marker erase geometry at 0x0801F800 and isolated supply'
         required: true
         type: string
 permissions:
@@ -33,7 +33,7 @@ jobs:
       - run: echo "$HOME/arm-toolchain/bin" >> "$GITHUB_PATH"
       - name: Build passive bench image
         run: |
-          arm-none-eabi-gcc -DCB_BOARD_QUALIFIED=1 -std=gnu11 -mcpu=cortex-m4 -mthumb -ffreestanding -fstack-usage -Wall -Wextra -Werror -Os -ffunction-sections -fdata-sections -Iprotocol -Ifirmware/board -Ifirmware/drivers -Ifirmware/core -Ifirmware/vehicle -Ifirmware/display -Ifirmware/safety -nostartfiles -Wl,--gc-sections,--build-id=none -T firmware/board/probe.ld firmware/board/startup.c firmware/board/app_link_probe.c protocol/codec.c -o /tmp/bench.elf
+          arm-none-eabi-gcc -DCB_BOARD_QUALIFIED=1 -DCB_IAP_QUALIFIED=1 -DCB_IAP_GEOMETRY_QUALIFIED=1 -std=gnu11 -mcpu=cortex-m4 -mthumb -ffreestanding -fstack-usage -Wall -Wextra -Werror -Os -ffunction-sections -fdata-sections -Iprotocol -Ifirmware/board -Ifirmware/drivers -Ifirmware/core -Ifirmware/vehicle -Ifirmware/display -Ifirmware/safety -nostartfiles -Wl,--gc-sections,--build-id=none -T firmware/board/probe.ld firmware/board/startup.c firmware/board/app_link_probe.c protocol/codec.c -o /tmp/bench.elf
           python3 tools/check_memory.py /tmp/bench.elf
           arm-none-eabi-objcopy -O binary /tmp/bench.elf /tmp/bench.bin
           python3 -c 'import struct,pathlib; b=pathlib.Path("/tmp/bench.bin").read_bytes(); sp,pc=struct.unpack_from("<II",b); assert 512<=len(b)<=114*1024; assert sp==0x20002000; assert pc&1 and 0x08002800<=pc<0x08002800+len(b)'
@@ -45,7 +45,7 @@ jobs:
           cd /tmp/stock-codec
           node firmware/minimal_trip/package.mjs /tmp/bench.bin "$GITHUB_WORKSPACE/bench/Canbox-0.0.1-BENCH.upg"
           cd "$GITHUB_WORKSPACE/bench"
-          printf '%s\n' 'ISOLATED BENCH ONLY. CAN silent; IAP re-entry and REVERSE disabled. SWD recovery required.' > README.txt
+          printf '%s\n' 'ISOLATED BENCH ONLY. CAN silent; IAP re-entry and marker erase enabled; REVERSE disabled. SWD recovery required. IAP hardware validation pending.' > README.txt
           sha256sum *.upg > SHA256SUMS
       - uses: actions/upload-artifact@v6
         with:
