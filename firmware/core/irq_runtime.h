@@ -30,6 +30,7 @@ static inline void cb_irq_runtime_step(cb_irq_runtime *r,const cb_mmio *io,uint3
   r->can_loss=loss;
   cb_fuel_break(&a->fuel);
   a->reverse_seen=false;
+  a->illumination.valid=false;
   (void)cb_reverse_step(&a->link.reverse,now,false,false);
   memset(&a->vehicle,0,sizeof a->vehicle);
   for(unsigned i=0;i<CB_SAMPLE_COUNT;++i) { a->samples.slots[i].valid=false; a->samples.slots[i].dirty=true; }
