@@ -20,3 +20,7 @@ All multi-byte fields LE. Invalid fields zero; candidate semantics remain experi
 ### Firmware identity (03)
 
 Empty GET_VERSION request, accepted before or after HELLO without changing session state. Response type 03 echoes sequence; 13 bytes: firmware major/minor/patch u8, protocol version u8, firmware kind u8 (1 = custom), eight ASCII model bytes RZ-MZD05. Invalid length ignored. VERSION and fw_version.h must agree in CI. This is running application identity, not stock IAP loader identity or cryptographic attestation.
+
+### Clock synchronization (22)
+
+Active session required. Payload: hour u8 (0–23), minute u8 (0–59), local 24-hour time. In 0.0.1 the command returns ERROR [0x22,2] (unsupported) for valid requests or ERROR [0x22,1] for invalid requests, echoing sequence. No CAN transmission or clock change. Future support requires verified CAN clock-setting semantics.

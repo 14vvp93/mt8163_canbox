@@ -40,7 +40,15 @@ int main(void) {
     assert(!feed(&l,&p,2)&&l.reverse.delay_ms==100);
     n=0;while(cb_pop(&l.tx,&wire[n]))++n;
     assert(cb_decode(wire,n,&reply)&&reply.type==CB_ERROR);
-    p.payload[1]=200;
+    p=(cb_packet){.type=CB_CLOCK_SET,.seq=10,.len=2,.payload={23,59}};
+    assert(!feed(&l,&p,2));
+    n=0;while(cb_pop(&l.tx,&wire[n]))++n;
+    assert(cb_decode(wire,n,&reply)&&reply.type==CB_ERROR&&reply.seq==10&&reply.len==2&&reply.payload[0]==CB_CLOCK_SET&&reply.payload[1]==2);
+    p.payload[0]=24;
+    assert(!feed(&l,&p,2));
+    n=0;while(cb_pop(&l.tx,&wire[n]))++n;
+    assert(cb_decode(wire,n,&reply)&&reply.type==CB_ERROR&&reply.payload[1]==1);
+    p=(cb_packet){.type=CB_CONFIG,.seq=9,.len=3,.payload={1,200,0}};
     for(unsigned i=0;i<CB_QUEUE_CAP;++i)assert(cb_push(&l.tx,1));
     assert(!feed(&l,&p,3)&&l.reverse.delay_ms==100);
     l=(cb_link){0};
