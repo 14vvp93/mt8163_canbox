@@ -24,6 +24,16 @@ static bool read_settings(void *ctx,uint32_t addr,uint8_t *out,unsigned n){
  for(unsigned i=0;i<n;++i)out[i]=*(const volatile uint8_t *)(addr+i);
  return true;
 }
+/* Stock flash prerequisite: enable HSI without changing SYSCLK. */
+static bool iap_hsi_ready(void){
+ if(!(read_reg(0,CB_RCC_BASE)&2u)){
+  cb_update(&io,CB_RCC_BASE,1u,1u);
+  for(unsigned n=0;n<1280u;++n)
+   if(read_reg(0,CB_RCC_BASE)&2u)return true;
+  return false;
+ }
+ return true;
+}
 /* Integration path is compiled but not authorized by the link probe. */
 void cb_integrated_entry(bool qualified){
  if(!qualified)goto stop;
@@ -49,8 +59,8 @@ void cb_integrated_entry(bool qualified){
    cb_peripheral_stop(&io);
    cb_update(&io,CB_ADC_BASE+CB_ADC_CTRL2,CB_ADC_ON|CB_ADC_START,0);
    app.steering.init.phase=CB_ADC_INIT_FAULT;
-   if(update&&iap_qualified){
-    cb_settings_flash flash={.io=&io,.budget=100000u,.qualified=true};
+   if(update&&iap_qualified&&iap_hsi_ready()){
+    cb_settings_flash flash={.io=&io,.budget=0xb0000u,.qualified=true};
     bool prepared=cb_iap_marker_read(&io)!=CB_IAP_MARKER_COMPLETED||
                   cb_iap_marker_erase(&flash,iap_geometry_qualified);
     if(prepared&&cb_iap_marker_write(&flash)){
