@@ -10,6 +10,16 @@ void Default_Handler(void) {
 }
 void Reset_Handler(void) {
     __asm volatile("cpsid i" ::: "memory");
+    /* Stock IAP jumps to the application without a hardware reset.
+     * Discard inherited SysTick and external interrupt enables/pending bits. */
+    *(volatile uint32_t *)0xe000e010u=0;
+    *(volatile uint32_t *)0xe000ed04u=(1u<<25)|(1u<<27);
+    unsigned banks=(*(volatile uint32_t *)0xe000e004u&15u)+1u;
+    for(unsigned i=0;i<banks;++i){
+        ((volatile uint32_t *)0xe000e180u)[i]=UINT32_MAX;
+        ((volatile uint32_t *)0xe000e280u)[i]=UINT32_MAX;
+    }
+    __asm volatile("dsb\nisb" ::: "memory");
     volatile uint32_t *dst=&__data_start;
     const uint32_t *src=&__data_load;
     while(dst<&__data_end) *dst++=*src++;
