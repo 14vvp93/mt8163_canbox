@@ -5,6 +5,7 @@
 #include "../drivers/settings_flash.h"
 /* Separate authorization: board startup alone cannot authorize flash writes. */
 static volatile const bool iap_qualified=false;
+static volatile const bool can_tx_qualified=false;
 static volatile const bool iap_geometry_qualified=false;
 extern uint32_t cb_ticks(void);
 static cb_app_runtime app;
@@ -40,6 +41,16 @@ void cb_integrated_entry(bool qualified){
  cb_settings_scan scan;
  if(!cb_settings_load(read_settings,0,&app.irq.app.link.reverse,&scan))goto stop;
  if(!cb_board_start(&app.steering.init,&io,true,100000u))goto stop;
+ if(can_tx_qualified){
+  cb_update(&io,CB_CAN_BASE+CB_CAN_MCR,3u,1u);
+  if(!cb_can_wait(&io,CB_CAN_BASE+CB_CAN_MSR,1u,true,100000u))goto can_fail;
+  cb_update(&io,CB_CAN_BASE+CB_CAN_BTR_REG,CB_CAN_SILENT,0);
+  if(read_reg(0,CB_CAN_BASE+CB_CAN_BTR_REG)!=CB_CAN_BTR)goto can_fail;
+  cb_update(&io,CB_CAN_BASE+CB_CAN_MCR,1u,0);
+  if(!cb_can_wait(&io,CB_CAN_BASE+CB_CAN_MSR,1u,false,100000u))goto can_fail;
+  app.irq.app.gate=(cb_tx_gate){.qualified=true,.active=true};
+  cb_trip_schedule_start(&app.display.schedule,cb_ticks());
+ }
  __asm volatile("cpsie i" ::: "memory");
  for(;;){
   cb_app_step(&app,&io,CB_CAN_BASE,CB_USART1_BASE,CB_ADC_BASE,cb_ticks());
@@ -73,6 +84,9 @@ void cb_integrated_entry(bool qualified){
   }
   __asm volatile("wfi");
  }
+can_fail:
+ cb_peripheral_stop(&io);
+ cb_update(&io,CB_ADC_BASE+CB_ADC_CTRL2,CB_ADC_ON|CB_ADC_START,0);
 stop:
  __asm volatile("cpsid i" ::: "memory");
  for(;;)__asm volatile("wfi");
