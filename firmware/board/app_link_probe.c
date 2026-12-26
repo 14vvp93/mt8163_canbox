@@ -1,11 +1,13 @@
 #include "app_runtime.h"
 #include "board.h"
 #include "board_start.h"
+#include "reverse_output.h"
 #include "../storage/settings_log.h"
 #include "../drivers/settings_flash.h"
 /* Separate authorization: board startup alone cannot authorize flash writes. */
 static volatile const bool iap_qualified=false;
 static volatile const bool can_tx_qualified=false;
+static volatile const bool reverse_qualified=false;
 static volatile const bool iap_geometry_qualified=false;
 extern uint32_t cb_ticks(void);
 static cb_app_runtime app;
@@ -51,9 +53,11 @@ void cb_integrated_entry(bool qualified){
   app.irq.app.gate=(cb_tx_gate){.qualified=true,.active=true};
   cb_trip_schedule_start(&app.display.schedule,cb_ticks());
  }
+ if(reverse_qualified&&!cb_reverse_output_start(&io,true))goto can_fail;
  __asm volatile("cpsie i" ::: "memory");
  for(;;){
   cb_app_step(&app,&io,CB_CAN_BASE,CB_USART1_BASE,CB_ADC_BASE,cb_ticks());
+  if(reverse_qualified)cb_reverse_output(&io,!app.health.fault&&!app.irq.iap_requested&&app.irq.app.link.reverse.active);
   if(app.irq.iap_requested&&!app.health.fault){
    cb_iap_marker_state marker=cb_iap_marker_read(&io);
    if(!iap_qualified||app.watchdog_active||
