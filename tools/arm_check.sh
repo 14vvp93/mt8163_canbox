@@ -23,4 +23,13 @@ arm-none-eabi-objdump -h /tmp/app-link-probe.elf
 arm-none-eabi-gcc -DCB_BOARD_QUALIFIED=1 -DCB_IAP_QUALIFIED=1 -DCB_IAP_GEOMETRY_QUALIFIED=1 -DCB_CAN_TX_QUALIFIED=1 -DCB_REVERSE_QUALIFIED=1 -std=gnu11 -mcpu=cortex-m4 -mthumb -ffreestanding -fstack-usage -Wall -Wextra -Werror -Os -ffunction-sections -fdata-sections -Iprotocol -Ifirmware/board -Ifirmware/drivers -Ifirmware/core -Ifirmware/vehicle -Ifirmware/display -Ifirmware/safety -nostartfiles -Wl,--gc-sections,--build-id=none -T firmware/board/probe.ld firmware/board/startup.c firmware/board/app_link_probe.c protocol/codec.c -o /tmp/full-config-check.elf
 python3 tools/check_memory.py /tmp/full-config-check.elf
 arm-none-eabi-size /tmp/full-config-check.elf
-rm /tmp/full-config-check.elf
+arm-none-eabi-objcopy -O binary /tmp/full-config-check.elf /tmp/full-config-check.bin
+python3 -c 'import struct,pathlib; b=pathlib.Path("/tmp/full-config-check.bin").read_bytes(); sp,pc=struct.unpack_from("<II",b); assert 512<=len(b)<=114*1024; assert sp==0x20002000; assert pc&1 and 0x08002800<=pc<0x08002800+len(b); print("Full configuration:",len(b),"bytes")'
+rm /tmp/full-config-check.elf /tmp/full-config-check.bin
+# Reject inconsistent qualification combinations.
+for flags in '-DCB_IAP_QUALIFIED=1' '-DCB_CAN_TX_QUALIFIED=1' '-DCB_REVERSE_QUALIFIED=1' '-DCB_BOARD_QUALIFIED=1 -DCB_IAP_GEOMETRY_QUALIFIED=1'; do
+    if printf '#include "qualification.h"\n' | arm-none-eabi-gcc -x c -E -Ifirmware/board $flags - >/dev/null 2>&1; then
+        echo "Unsafe qualification combination accepted: $flags" >&2
+        exit 1
+    fi
+done
