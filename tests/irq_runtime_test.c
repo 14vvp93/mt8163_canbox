@@ -66,6 +66,11 @@ int main(void) {
  for(unsigned i=0;i<sizeof entry;++i)assert(cb_uart_ring_push(&update.rx.uart,entry[i]));
  cb_irq_runtime_step(&update,&io,0,2);
  assert(update.iap_requested);
+ update=(cb_irq_runtime){0};
+ cb_uart_session_reset(&update);
+ for(unsigned i=0;i<sizeof entry;++i)assert(cb_uart_ring_push(&update.rx.uart,entry[i]));
+ cb_irq_runtime_step(&update,&io,0,3);
+ assert(update.iap_requested);
  printf("IRQ runtime host size: %zu bytes\n",sizeof r);
  return 0;
 }
