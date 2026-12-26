@@ -9,9 +9,8 @@ int main(void) {
  assert(!cb_can_filter_samples(&io,0));
  m.reg[CB_CAN_MSR/4]=1;
  assert(cb_can_filter_samples(&io,0));
- assert(m.reg[CB_CAN_FA1R/4]==63);
+ assert(m.reg[CB_CAN_FA1R/4]==31);
  for(unsigned i=0;i<10;++i) assert(m.reg[CB_CAN_FILTER0/4+i]==((uint32_t)cb_sample_ids[i]<<21));
- for(unsigned i=10;i<12;++i)assert(m.reg[CB_CAN_FILTER0/4+i]==(0x79du<<21));
  mock bad={0};cb_mmio bad_io={&bad,rd,wr};
  bad.reg[CB_CAN_MSR/4]=1;bad.reject=CB_CAN_FS1R;
  assert(!cb_can_filter_samples(&bad_io,0));

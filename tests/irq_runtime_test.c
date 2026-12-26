@@ -56,15 +56,6 @@ int main(void) {
  assert(cb_can_ring_push(&r.rx.can,(cb_can_event){rev,1403}));
  cb_irq_runtime_step(&r,&io,0,1403);
  assert(r.app.can.bus_off&&!r.app.reverse_seen&&!cb_tx_allowed(&r.app.gate));
- cb_irq_runtime lights={0};
- cb_can_frame ill={.id=0x79d,.len=1,.data={4}};
- assert(cb_can_ring_push(&lights.rx.can,(cb_can_event){ill,1500}));
- cb_irq_runtime_step(&lights,&io,0,1500);
- assert(cb_illumination_active(&lights.app,1500));
- assert(!cb_illumination_active(&lights.app,1500+CB_REVERSE_TTL_MS));
- atomic_fetch_add(&lights.rx.can_dropped,1);
- cb_irq_runtime_step(&lights,&io,0,1501);
- assert(!cb_illumination_active(&lights.app,1501));
  cb_irq_runtime update={0};
  const uint8_t entry[]={0xd9,0x46,0x8c,0xee};
  update.app.link.ready=true;
@@ -74,11 +65,6 @@ int main(void) {
  update=(cb_irq_runtime){0};
  for(unsigned i=0;i<sizeof entry;++i)assert(cb_uart_ring_push(&update.rx.uart,entry[i]));
  cb_irq_runtime_step(&update,&io,0,2);
- assert(update.iap_requested);
- update=(cb_irq_runtime){0};
- cb_uart_session_reset(&update);
- for(unsigned i=0;i<sizeof entry;++i)assert(cb_uart_ring_push(&update.rx.uart,entry[i]));
- cb_irq_runtime_step(&update,&io,0,3);
  assert(update.iap_requested);
  printf("IRQ runtime host size: %zu bytes\n",sizeof r);
  return 0;

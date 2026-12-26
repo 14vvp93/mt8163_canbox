@@ -30,7 +30,6 @@ static inline void cb_irq_runtime_step(cb_irq_runtime *r,const cb_mmio *io,uint3
   r->can_loss=loss;
   cb_fuel_break(&a->fuel);
   a->reverse_seen=false;
-  a->illumination.valid=false;
   (void)cb_reverse_step(&a->link.reverse,now,false,false);
   memset(&a->vehicle,0,sizeof a->vehicle);
   for(unsigned i=0;i<CB_SAMPLE_COUNT;++i) { a->samples.slots[i].valid=false; a->samples.slots[i].dirty=true; }
@@ -57,7 +56,7 @@ static inline void cb_irq_runtime_step(cb_irq_runtime *r,const cb_mmio *io,uint3
  } else if(!r->reset_pending) {
   for(unsigned i=0;i<32&&cb_uart_ring_pop(&r->rx.uart,&v);++i){
    /* Legacy raw entry is accepted only outside an active Android session. */
-   if(!a->link.ready && (r->iap.matched || (!a->link.rx.len || a->link.rx.discard))){
+   if(!a->link.ready && (r->iap.matched || (!a->link.rx.len && !a->link.rx.discard))){
     if(cb_iap_byte(&r->iap,v,now)){r->iap_requested=true;return;}
    }else r->iap=(cb_iap_entry){0};
    if(cb_link_receive(&a->link,v,now)) { cb_telemetry_resync(&a->telemetry,&a->samples); a->decoded.valid=false; a->fuel_service.attempted=false; a->domains.valid=0; cb_key_service_resync(&a->keys); }
