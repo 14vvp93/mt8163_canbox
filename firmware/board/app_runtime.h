@@ -48,6 +48,7 @@ static inline void cb_app_step(cb_app_runtime *r,const cb_mmio *io,uint32_t can_
  }
  cb_steering_step(&r->steering,&r->irq.app.keys,&r->display,io,adc_base,now);
  cb_board_irq_step(&r->irq,io,can_base,uart_base,now);
+ if(r->irq.iap_requested)return;
  cb_display_step(&r->display,io,can_base,&r->irq.app.gate,now);
  if(r->watchdog_active){
   cb_health_mark(&r->health,CB_HEALTH_CAN|CB_HEALTH_UART|CB_HEALTH_LOOP);
