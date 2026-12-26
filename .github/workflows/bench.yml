@@ -1,0 +1,54 @@
+name: Isolated bench UPG
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type BENCH-SWD-READY after confirming backup, SWD recovery, MCU geometry and isolated supply'
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  bench:
+    if: inputs.confirmation == 'BENCH-SWD-READY'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 tests/check_foundation.py
+      - uses: actions/cache@v5
+        id: toolchain
+        with:
+          path: ~/arm-toolchain
+          key: arm-gnu-14.2.rel1-linux-x86_64-verified-v2
+      - if: steps.toolchain.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$HOME/arm-toolchain"
+          curl --fail --location --retry 3 --max-time 300 https://developer.arm.com/-/media/Files/downloads/gnu/14.2.rel1/binrel/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi.tar.xz -o /tmp/arm.tar.xz
+          curl --fail --location --retry 3 --max-time 60 https://developer.arm.com/-/media/Files/downloads/gnu/14.2.rel1/binrel/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi.tar.xz.sha256asc -o /tmp/arm.sha256
+          digest=$(awk '/^[0-9a-fA-F]{64}[[:space:]]/ {print $1}' /tmp/arm.sha256)
+          [[ "$digest" =~ ^[0-9a-fA-F]{64}$ ]]
+          printf '%s  /tmp/arm.tar.xz\n' "$digest" | sha256sum --check --strict
+          tar -xJf /tmp/arm.tar.xz --strip-components=1 -C "$HOME/arm-toolchain"
+      - run: echo "$HOME/arm-toolchain/bin" >> "$GITHUB_PATH"
+      - name: Build passive bench image
+        run: |
+          arm-none-eabi-gcc -DCB_BOARD_QUALIFIED=1 -std=gnu11 -mcpu=cortex-m4 -mthumb -ffreestanding -fstack-usage -Wall -Wextra -Werror -Os -ffunction-sections -fdata-sections -Iprotocol -Ifirmware/board -Ifirmware/drivers -Ifirmware/core -Ifirmware/vehicle -Ifirmware/display -Ifirmware/safety -nostartfiles -Wl,--gc-sections,--build-id=none -T firmware/board/probe.ld firmware/board/startup.c firmware/board/app_link_probe.c protocol/codec.c -o /tmp/bench.elf
+          python3 tools/check_memory.py /tmp/bench.elf
+          arm-none-eabi-objcopy -O binary /tmp/bench.elf /tmp/bench.bin
+          python3 -c 'import struct,pathlib; b=pathlib.Path("/tmp/bench.bin").read_bytes(); sp,pc=struct.unpack_from("<II",b); assert 512<=len(b)<=114*1024; assert sp==0x20002000; assert pc&1 and 0x08002800<=pc<0x08002800+len(b)'
+      - name: Package isolated bench image
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/bench"
+          git clone --no-checkout https://github.com/14vvp93/mt8163_canbus.git /tmp/stock-codec
+          git -C /tmp/stock-codec checkout --detach d3259d47ec9b751276d6289e1ab2ff789207048e
+          cd /tmp/stock-codec
+          node firmware/minimal_trip/package.mjs /tmp/bench.bin "$GITHUB_WORKSPACE/bench/Canbox-0.0.1-BENCH.upg"
+          cd "$GITHUB_WORKSPACE/bench"
+          printf '%s\n' 'ISOLATED BENCH ONLY. CAN silent; IAP re-entry and REVERSE disabled. SWD recovery required.' > README.txt
+          sha256sum *.upg > SHA256SUMS
+      - uses: actions/upload-artifact@v6
+        with:
+          name: canbox-0.0.1-isolated-bench
+          path: bench/
+          if-no-files-found: error
